@@ -25,5 +25,15 @@ export type TUser = {
   termsAccepted: boolean;
   role: "donor" | "admin" | "volunteer";
 };
+export type TUserUpdate = Partial<
+  Pick<
+    TUser,
+    | "name"
+    | "image"
+    | "bloodGroup"
+    | "district"
+    | "upazila"
+  >
+>;
 
 export const UserCollection = db.collection<TUser>("user");

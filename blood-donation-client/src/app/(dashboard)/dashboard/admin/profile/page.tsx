@@ -1,16 +1,10 @@
 import { RoleGuard } from "@/components/dashboard/RoleGuard";
+import { MyProfile } from "@/app/(dashboard)/dashboard/_components/MyProfile";
 
 export default function AdminProfilePage() {
   return (
     <RoleGuard allowed={["admin"]}>
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          My Profile
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Profile content coming soon.
-        </p>
-      </div>
+      <MyProfile />
     </RoleGuard>
   );
 }

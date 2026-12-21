@@ -6,5 +6,6 @@ const router = express.Router();
 
 router.get('/', UserController.getAllUsers);
 router.get('/:email', UserController.getUserByEmail);
+router.patch('/:email', UserController.updateUser);
 
 export const UserRoutes = router;
