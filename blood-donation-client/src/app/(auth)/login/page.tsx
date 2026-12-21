@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <section className="grid lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-2">
+    <section className="grid flex-1 lg:grid-cols-2">
       <AuthSidePanel
         backLabel="Back to home"
         heading={

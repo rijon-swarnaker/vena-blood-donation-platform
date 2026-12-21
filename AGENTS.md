@@ -15,6 +15,7 @@
   - `blood-donation-server/` — Express 5 + TypeScript (ESM, `Node16`) + official `mongodb` driver, no ORM.
 - Treat client and server as separate projects/repos (doc 09 §1.5: builds, history, commit quotas per app). Check git status inside the target app before assuming.
 - `docs/`, `resources/`, `design/` are reference-only — never imported by either app's build.
+- Client uses **multiple root layouts** (no top-level `app/layout.tsx`): public pages (home, about, donation-requests, search-donors, funding, future public routes) must live under `blood-donation-client/src/app/(public)/` to get navbar/footer; only login/register live under `(auth)/` with a bare layout. A page created outside both groups has no root layout and will fail the build.
 
 ## Commands (exact, from each app's `package.json`)
 

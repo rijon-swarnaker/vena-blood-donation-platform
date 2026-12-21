@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import NavBerPage from "@/components/shared/NavBer";
-import FooterPage from "@/components/shared/Footer";
+
+import "@/app/globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,19 +13,20 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Vena Donor Network",
-  description:
-    "Connecting verified blood donors, hospitals, volunteers, and clinical coordinators with clarity and care.",
-};
-
-export default function RootLayout({ children }: LayoutProps<"/">) {
+/**
+ * Shared `<html>/<body>` shell for the multiple root layouts
+ * (`(public)` with navbar/footer, `(auth)` without). Each root layout
+ * renders its segment inside this shell; there is no top-level layout.
+ */
+export function RootShell({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      {/* Manual <head> is required here: the inline theme script must run before first paint (Next.js flash-prevention guide). */}
+      {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -34,14 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col">
-        <NavBerPage/>
-        <main className="w-full flex-1">
-          {children}
-        </main>
-        <FooterPage/>
-      
-      </body>
+      <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
 }
