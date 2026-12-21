@@ -27,8 +27,8 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 
 export const ROLE_SUBTITLES: Record<UserRole, string> = {
   donor: "Donor Portal",
-  volunteer: "Volunteer Console",
-  admin: "Admin Console",
+  volunteer: "Volunteer Portal",
+  admin: "Admin Portal",
 };
 
 export interface DashboardNavItem {

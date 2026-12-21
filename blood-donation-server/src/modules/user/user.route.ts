@@ -1,0 +1,10 @@
+import express from 'express';
+import { UserController } from './user.controller.js';
+
+const router = express.Router();
+
+
+router.get('/', UserController.getAllUsers);
+router.get('/:email', UserController.getUserByEmail);
+
+export const UserRoutes = router;

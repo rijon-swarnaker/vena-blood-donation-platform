@@ -1,0 +1,29 @@
+import { ObjectId } from "mongodb";
+import { db } from "../../config/db.js";
+
+export type TBloodGroup =
+  | "A+"
+  | "A-"
+  | "B+"
+  | "B-"
+  | "AB+"
+  | "AB-"
+  | "O+"
+  | "O-";
+
+export type TUser = {
+  _id: ObjectId;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  image: string;
+  createdAt: Date;
+  updatedAt: Date;
+  bloodGroup: TBloodGroup;
+  district: string;
+  upazila: string;
+  termsAccepted: boolean;
+  role: "donor" | "admin" | "volunteer";
+};
+
+export const UserCollection = db.collection<TUser>("user");

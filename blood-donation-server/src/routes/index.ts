@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { DonationRoutes } from '../modules/donation/donation.route.js';
 import { FundsRoutes } from '../modules/fund/fund.route.js';
+import { UserRoutes } from '../modules/user/user.route.js';
 
 
 const router = Router();
@@ -13,6 +14,10 @@ const moduleRoutes = [
   {
     path: '/funds',
     route: FundsRoutes,
+  },
+  {
+    path: '/users',
+    route: UserRoutes,
   }
 ];
 moduleRoutes.forEach((route) => {

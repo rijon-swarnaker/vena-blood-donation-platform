@@ -644,11 +644,11 @@ Access classes: **Public** = no login · **Private** = login required · **Role*
 | `/funding` | **Private** | Funding table + Give Fund (proposed path, U-01) |
 | `/dashboard` | Private, role-shaped | Donor/volunteer/admin home by current role |
 | `/dashboard/profile` | Private, all roles | Own profile |
-| `/dashboard/my-donation-requests` | Private — donor | Own requests, status filter |
-| `/dashboard/create-donation-request` | Private — donor (active) | Create-request form |
+| `/dashboard/donor/my-donation-requests` | Private — donor | Own requests, status filter |
+| `/dashboard/donor/create-donation-request` | Private — donor (active) | Create-request form |
 | `/dashboard/my-donation-requests/[id]/edit` | Private — owner donor / admin | Edit request form (proposed path, U-01) |
-| `/dashboard/all-users` | Private — admin | User management |
-| `/dashboard/all-blood-donation-request` | Private — admin, volunteer | All requests; volunteer = status-only |
+| `/dashboard/admin/all-users` | Private — admin | User management |
+| `/dashboard/admin/all-blood-donation-request` | `/dashboard/volunteer/all-blood-donation-request` | Private — admin, volunteer | All requests; volunteer = status-only |
 
 ### 10.5 Layouts, navigation, components, and states
 
