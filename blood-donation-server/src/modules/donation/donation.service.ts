@@ -259,6 +259,95 @@ const updateDonationRequest = async (
   return updated;
 };
 
+export interface AllDonationRequestsResult {
+  requests: BloodRequest[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const getAllDonationRequests = async ({
+  status,
+  search,
+  page,
+  limit,
+}: {
+  status: BloodRequestStatus | "all";
+  search: string;
+  page: number;
+  limit: number;
+}): Promise<AllDonationRequestsResult> => {
+  const filter: Record<string, unknown> = {};
+
+  if (status !== "all") {
+    filter.status = status;
+  }
+
+  const trimmedSearch = search.trim();
+  if (trimmedSearch) {
+    const pattern = new RegExp(escapeRegExp(trimmedSearch), "i");
+    filter.$or = [
+      { recipientName: pattern },
+      { hospitalName: pattern },
+      { recipientDistrict: pattern },
+      { recipientUpazila: pattern },
+      { bloodGroup: pattern },
+    ];
+  }
+
+  const total = await donationsCollection.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const requests = await donationsCollection
+    .find(filter)
+    .sort({ createdAt: -1 })
+    .skip((page - 1) * limit)
+    .limit(limit)
+    .toArray();
+
+  return { requests, total, page, limit, totalPages };
+};
+
+const updateDonationStatus = async (
+  id: string,
+  updaterEmail: string,
+  status: BloodRequestStatus,
+): Promise<BloodRequest> => {
+  const updater = await UserCollection.findOne({ email: updaterEmail });
+
+  if (!updater) {
+    throw Object.assign(new Error("Updater not found"), { statusCode: 404 });
+  }
+  if (updater.status === "blocked") {
+    throw Object.assign(
+      new Error("Blocked users cannot update donation requests"),
+      { statusCode: 403 },
+    );
+  }
+  if (updater.role !== "volunteer" && updater.role !== "admin") {
+    throw Object.assign(
+      new Error("Only volunteers and admins can update donation statuses"),
+      { statusCode: 403 },
+    );
+  }
+
+  const updated = await donationsCollection.findOneAndUpdate(
+    { _id: new ObjectId(id) },
+    { $set: { status, updatedAt: new Date() } },
+    { returnDocument: "after" },
+  );
+
+  if (!updated) {
+    throw Object.assign(new Error("Donation request not found"), {
+      statusCode: 404,
+    });
+  }
+  return updated;
+};
+
 export const DonationService = {
   getAllDonations,
   createDonationRequest,
@@ -267,4 +356,6 @@ export const DonationService = {
   assignDonor,
   deleteDonationRequest,
   updateDonationRequest,
+  getAllDonationRequests,
+  updateDonationStatus,
 };

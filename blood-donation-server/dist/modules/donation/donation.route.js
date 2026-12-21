@@ -3,6 +3,8 @@ import { DonationController } from "./donation.controller.js";
 const router = express.Router();
 router.get('/', DonationController.getAllDonations);
 router.get('/my-requests', DonationController.getMyDonationRequests);
+router.get('/all-requests', DonationController.getAllDonationRequests);
+router.patch('/:id/status', DonationController.updateDonationStatus);
 router.get('/:id', DonationController.getDonationById);
 router.patch('/:id/assign', DonationController.assignDonation);
 router.delete('/:id', DonationController.deleteDonationRequest);

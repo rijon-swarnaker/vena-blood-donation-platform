@@ -248,6 +248,69 @@ const updateDonationRequest = async (req, res, next) => {
         next(error);
     }
 };
+const getAllDonationRequests = async (req, res, next) => {
+    try {
+        const rawStatus = String(req.query.status ?? "all");
+        const status = rawStatus === "all" ||
+            BLOOD_REQUEST_STATUS.includes(rawStatus)
+            ? rawStatus
+            : "all";
+        const search = String(req.query.search ?? "");
+        const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
+        const limit = Math.min(50, Math.max(1, Number.parseInt(String(req.query.limit ?? "5"), 10) || 5));
+        const data = await DonationService.getAllDonationRequests({
+            status,
+            search,
+            page,
+            limit,
+        });
+        res.status(200).json({
+            success: true,
+            message: "All donation requests retrieved successfully",
+            data,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+};
+const updateDonationStatus = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const updaterEmail = req.body?.updaterEmail?.trim() ?? "";
+        const status = req.body?.status ?? "";
+        if (!/^[a-f\d]{24}$/i.test(id)) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid donation request id",
+            });
+            return;
+        }
+        if (!updaterEmail) {
+            res.status(400).json({
+                success: false,
+                message: "updaterEmail is required",
+            });
+            return;
+        }
+        if (!BLOOD_REQUEST_STATUS.includes(status)) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid donation request status",
+            });
+            return;
+        }
+        const updated = await DonationService.updateDonationStatus(id, updaterEmail, status);
+        res.status(200).json({
+            success: true,
+            message: "Donation request status updated successfully",
+            data: updated,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+};
 export const DonationController = {
     getAllDonations,
     createDonationRequest,
@@ -256,4 +319,6 @@ export const DonationController = {
     assignDonation,
     deleteDonationRequest,
     updateDonationRequest,
+    getAllDonationRequests,
+    updateDonationStatus,
 };
