@@ -24,6 +24,7 @@ export type TUser = {
   upazila: string;
   termsAccepted: boolean;
   role: "donor" | "admin" | "volunteer";
+  status: "active" | "blocked";
 };
 export type TUserUpdate = Partial<
   Pick<

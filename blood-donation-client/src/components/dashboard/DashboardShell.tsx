@@ -30,19 +30,15 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   const user = session?.user;
   const role: UserRole = isUserRole(user?.role) ? user.role : "donor";
-  const isBlocked =
-    user != null &&
-    typeof user === "object" &&
-    "status" in user &&
-    (user as { status?: unknown }).status === "blocked";
 
-  // No session (or blocked account): bounce to sign-in. Own-profile access
-  // for blocked users is decided by the profile page itself later.
+  // No session: bounce to sign-in. Blocked accounts are handled per-feature
+  // (e.g. the create-request form refuses them and the API returns 403);
+  // the shell must not bounce them before those pages can show their notice.
   React.useEffect(() => {
-    if (!isPending && (!user || isBlocked)) {
+    if (!isPending && !user) {
       router.replace("/login");
     }
-  }, [isPending, user, isBlocked, router]);
+  }, [isPending, user, router]);
 
   // Drawer affordances: Escape to close, lock body scroll while open.
   React.useEffect(() => {
@@ -59,7 +55,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     };
   }, [drawerOpen]);
 
-  if (isPending || !user || isBlocked) {
+  if (isPending || !user) {
     return (
       <div
         role="status"

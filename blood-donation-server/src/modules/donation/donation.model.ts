@@ -53,4 +53,16 @@ export interface BloodRequest {
 }
 
 
+/** Client-supplied fields when creating a request; server fills status/assignee/timestamps. */
+export type CreateBloodRequestPayload = Omit<
+  BloodRequest,
+  | "_id"
+  | "status"
+  | "assignedDonorId"
+  | "assignedDonorName"
+  | "assignedDonorEmail"
+  | "createdAt"
+  | "updatedAt"
+>;
+
 export const donationsCollection = db.collection<BloodRequest>("donations");

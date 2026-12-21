@@ -1,16 +1,10 @@
 import { RoleGuard } from "@/components/dashboard/RoleGuard";
+import { CreateDonationRequestForm } from "@/app/(dashboard)/dashboard/_components/CreateDonationRequestForm";
 
 export default function CreateDonationRequestPage() {
   return (
     <RoleGuard allowed={["donor"]}>
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Create Donation Request
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Create-request form coming soon.
-        </p>
-      </div>
+      <CreateDonationRequestForm />
     </RoleGuard>
   );
 }
