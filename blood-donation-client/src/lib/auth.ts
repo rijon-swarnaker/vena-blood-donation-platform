@@ -43,7 +43,7 @@ export const auth = betterAuth({
       },
 
       role: {
-        type: "string",
+        type: ["donor" , 'volunteer' , 'admin'],
         required: false,
         defaultValue: "donor",
         input: false,

@@ -20,6 +20,13 @@ export interface SessionUserLike {
   name?: string | null;
   email?: string | null;
   image?: string | null;
+  role?: string | null;
+}
+
+function getRoleProfileHref(user: SessionUserLike) {
+  const role =
+    user.role === "admin" || user.role === "volunteer" ? user.role : "donor";
+  return `/dashboard/${role}/profile`;
 }
 
 /** Signs the current user out via Better Auth. */
@@ -69,7 +76,7 @@ interface UserMenuProps {
  */
 export function UserMenu({
   user,
-  profileHref = "/dashboard/profile",
+  profileHref = getRoleProfileHref(user),
   className,
 }: UserMenuProps) {
   const router = useRouter();
