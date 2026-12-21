@@ -184,18 +184,33 @@ const deleteDonationRequest = async (
     });
   }
 
-  if (existing.requesterEmail !== requesterEmail) {
+  // requesterEmail carries the updater's email: the owner, or an admin deleting any request.
+  const updater = await UserCollection.findOne({ email: requesterEmail });
+  if (!updater) {
+    throw Object.assign(new Error("User not found"), { statusCode: 404 });
+  }
+  if (updater.status === "blocked") {
     throw Object.assign(
-      new Error("You can only delete your own donation requests"),
+      new Error("Blocked users cannot delete donation requests"),
       { statusCode: 403 },
     );
   }
 
-  if (existing.status === "done" || existing.status === "canceled") {
-    throw Object.assign(
-      new Error("Completed or canceled requests cannot be deleted"),
-      { statusCode: 409 },
-    );
+  const isAdmin = updater.role === "admin";
+  if (!isAdmin) {
+    if (existing.requesterEmail !== requesterEmail) {
+      throw Object.assign(
+        new Error("You can only delete your own donation requests"),
+        { statusCode: 403 },
+      );
+    }
+
+    if (existing.status === "done" || existing.status === "canceled") {
+      throw Object.assign(
+        new Error("Completed or canceled requests cannot be deleted"),
+        { statusCode: 409 },
+      );
+    }
   }
 
   await donationsCollection.deleteOne({ _id: existing._id });
@@ -232,18 +247,33 @@ const updateDonationRequest = async (
     });
   }
 
-  if (existing.requesterEmail !== requesterEmail) {
+  // requesterEmail carries the updater's email: the owner, or an admin editing any request.
+  const updater = await UserCollection.findOne({ email: requesterEmail });
+  if (!updater) {
+    throw Object.assign(new Error("User not found"), { statusCode: 404 });
+  }
+  if (updater.status === "blocked") {
     throw Object.assign(
-      new Error("You can only edit your own donation requests"),
+      new Error("Blocked users cannot edit donation requests"),
       { statusCode: 403 },
     );
   }
 
-  if (existing.status === "done" || existing.status === "canceled") {
-    throw Object.assign(
-      new Error("Completed or canceled requests cannot be edited"),
-      { statusCode: 409 },
-    );
+  const isAdmin = updater.role === "admin";
+  if (!isAdmin) {
+    if (existing.requesterEmail !== requesterEmail) {
+      throw Object.assign(
+        new Error("You can only edit your own donation requests"),
+        { statusCode: 403 },
+      );
+    }
+
+    if (existing.status === "done" || existing.status === "canceled") {
+      throw Object.assign(
+        new Error("Completed or canceled requests cannot be edited"),
+        { statusCode: 409 },
+      );
+    }
   }
 
   const updated = await donationsCollection.findOneAndUpdate(

@@ -14,8 +14,10 @@ import {
   Eye,
   Inbox,
   Loader2,
+  Pencil,
   Search,
   ShieldCheck,
+  Trash2,
   XCircle,
   type LucideIcon,
 } from "lucide-react";
@@ -44,6 +46,8 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { buildPageNumbers } from "@/lib/pagination";
+import { DeleteDonationRequestDialog } from "@/app/(dashboard)/dashboard/_components/DeleteDonationRequestDialog";
+import { EditDonationRequestDialog } from "@/app/(dashboard)/dashboard/_components/EditDonationRequestDialog";
 import { cn } from "@/lib/utils";
 
 const API_BASE_URL =
@@ -122,7 +126,12 @@ function formatTime(time: string) {
   return `${String(hour12).padStart(2, "0")}:${match[2]} ${suffix}`;
 }
 
-export function AllBloodDonationRequestsList() {
+export function AllBloodDonationRequestsList({
+  variant = "volunteer",
+}: {
+  variant?: "volunteer" | "admin";
+}) {
+  const isAdmin = variant === "admin";
   const reduceMotion = useReducedMotion();
   const { data: session, isPending: isSessionPending } = useSession();
   const currentUser = session?.user;
@@ -139,8 +148,10 @@ export function AllBloodDonationRequestsList() {
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [updatingId, setUpdatingId] = React.useState<string | null>(null);
+  const [editTarget, setEditTarget] = React.useState<BloodRequest | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<BloodRequest | null>(null);
 
-  const limit = 5;
+  const limit = isAdmin ? 4 : 5;
 
   // Debounce the search box (400ms) so each keystroke doesn't hit the API.
   React.useEffect(() => {
@@ -192,7 +203,7 @@ export function AllBloodDonationRequestsList() {
       });
 
     return () => controller.abort();
-  }, [activeStatus, debouncedSearch, page, reloadNonce]);
+  }, [activeStatus, debouncedSearch, page, reloadNonce, limit]);
 
   const refetchList = () => {
     setIsLoading(true);
@@ -280,14 +291,21 @@ export function AllBloodDonationRequestsList() {
             All Blood Donation Requests
           </h1>
           <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
-            Browse all blood donation requests and update donation statuses
-            as they progress.
+            {isAdmin
+              ? "Review and manage blood donation requests submitted by all users across the platform."
+              : "Browse all blood donation requests and update donation statuses as they progress."}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
-          <ShieldCheck aria-hidden="true" className="size-3.5" />
-          Status Update Access Only
-        </span>
+        {isAdmin ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 tabular-nums dark:bg-red-950 dark:text-red-300">
+            {isLoading ? "…" : total.toLocaleString("en-US")} Requests
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
+            <ShieldCheck aria-hidden="true" className="size-3.5" />
+            Status Update Access Only
+          </span>
+        )}
       </motion.div>
 
       {/* Search + status filter */}
@@ -364,7 +382,7 @@ export function AllBloodDonationRequestsList() {
                   "Date & Time",
                   "Blood Group",
                   "Status",
-                  "Update Status",
+                  isAdmin ? "Actions" : "Update Status",
                 ].map((heading) => (
                   <th
                     key={heading}
@@ -446,7 +464,9 @@ export function AllBloodDonationRequestsList() {
                           {request.recipientName}
                         </span>
                         <span className="block max-w-44 truncate text-xs text-muted-foreground">
-                          {request.hospitalName}
+                          {isAdmin
+                            ? `By ${request.requesterName}`
+                            : request.hospitalName}
                         </span>
                       </td>
                       <td className="px-4 py-4">
@@ -478,61 +498,134 @@ export function AllBloodDonationRequestsList() {
                         </span>
                       </td>
                       <td className="px-4 py-4 pr-5">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Link
-                            href={`/donations/${request._id}`}
-                            aria-label={`View details for ${request.recipientName}`}
-                            className={cn(
-                              buttonVariants({ variant: "outline", size: "sm" }),
-                              "h-8 rounded-full px-3.5",
+                        {isAdmin ? (
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            {request.status === "inprogress" && (
+                              <>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={isUpdating}
+                                  onClick={() =>
+                                    void handleStatusChange(request, "done")
+                                  }
+                                  aria-label={`Mark request for ${request.recipientName} as done`}
+                                  className="h-8 rounded-full bg-teal-600 px-3.5 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500"
+                                >
+                                  {isUpdating ? (
+                                    <Loader2 aria-hidden="true" className="animate-spin" />
+                                  ) : (
+                                    <Check aria-hidden="true" />
+                                  )}
+                                  Done
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={isUpdating}
+                                  onClick={() =>
+                                    void handleStatusChange(request, "canceled")
+                                  }
+                                  aria-label={`Cancel request for ${request.recipientName}`}
+                                  className="h-8 rounded-full border-red-200 px-3.5 text-red-700 hover:bg-red-50 hover:text-red-800 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
+                                >
+                                  <XCircle aria-hidden="true" className="size-3.5" />
+                                  Cancel
+                                </Button>
+                              </>
                             )}
-                          >
-                            <Eye aria-hidden="true" className="size-3.5" />
-                            View
-                          </Link>
-
-                          <DropdownMenu>
-                            <DropdownMenuTrigger
-                              disabled={isUpdating}
-                              aria-label={`Update status for ${request.recipientName}`}
-                              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-slate-900 px-3.5 text-sm font-medium text-white transition-colors outline-none hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+                            <Link
+                              href={`/donations/${request._id}`}
+                              aria-label={`View details for ${request.recipientName}`}
+                              className={cn(
+                                buttonVariants({ variant: "outline", size: "sm" }),
+                                "h-8 rounded-full px-3.5",
+                              )}
                             >
-                              {isUpdating ? (
-                                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
-                              ) : null}
-                              Update Status
-                              <ChevronDown aria-hidden="true" className="size-3.5" />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-44">
-                              {BLOOD_REQUEST_STATUS.map((status) => {
-                                const statusBadge = STATUS_BADGES[status];
-                                const isCurrent = status === request.status;
-                                return (
-                                  <DropdownMenuItem
-                                    key={status}
-                                    disabled={isCurrent || isUpdating}
-                                    onClick={() =>
-                                      void handleStatusChange(request, status)
-                                    }
-                                    className="cursor-pointer"
-                                  >
-                                    <statusBadge.Icon
-                                      aria-hidden="true"
-                                      className="size-4"
-                                    />
-                                    {statusBadge.label}
-                                    {isCurrent && (
-                                      <Check
+                              <Eye aria-hidden="true" className="size-3.5" />
+                              View
+                            </Link>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setEditTarget(request)}
+                              aria-label={`Edit request for ${request.recipientName}`}
+                              className="h-8 rounded-full px-3.5"
+                            >
+                              <Pencil aria-hidden="true" className="size-3.5" />
+                              Edit
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setDeleteTarget(request)}
+                              aria-label={`Delete request for ${request.recipientName}`}
+                              className="h-8 rounded-full border-red-200 px-3.5 text-red-700 hover:bg-red-50 hover:text-red-800 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
+                            >
+                              <Trash2 aria-hidden="true" className="size-3.5" />
+                              Delete
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Link
+                              href={`/donations/${request._id}`}
+                              aria-label={`View details for ${request.recipientName}`}
+                              className={cn(
+                                buttonVariants({ variant: "outline", size: "sm" }),
+                                "h-8 rounded-full px-3.5",
+                              )}
+                            >
+                              <Eye aria-hidden="true" className="size-3.5" />
+                              View
+                            </Link>
+
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                disabled={isUpdating}
+                                aria-label={`Update status for ${request.recipientName}`}
+                                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-slate-900 px-3.5 text-sm font-medium text-white transition-colors outline-none hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+                              >
+                                {isUpdating ? (
+                                  <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                                ) : null}
+                                Update Status
+                                <ChevronDown aria-hidden="true" className="size-3.5" />
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-44">
+                                {BLOOD_REQUEST_STATUS.map((status) => {
+                                  const statusBadge = STATUS_BADGES[status];
+                                  const isCurrent = status === request.status;
+                                  return (
+                                    <DropdownMenuItem
+                                      key={status}
+                                      disabled={isCurrent || isUpdating}
+                                      onClick={() =>
+                                        void handleStatusChange(request, status)
+                                      }
+                                      className="cursor-pointer"
+                                    >
+                                      <statusBadge.Icon
                                         aria-hidden="true"
-                                        className="ml-auto size-4"
+                                        className="size-4"
                                       />
-                                    )}
-                                  </DropdownMenuItem>
-                                );
-                              })}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
+                                      {statusBadge.label}
+                                      {isCurrent && (
+                                        <Check
+                                          aria-hidden="true"
+                                          className="ml-auto size-4"
+                                        />
+                                      )}
+                                    </DropdownMenuItem>
+                                  );
+                                })}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        )}
                       </td>
                     </motion.tr>
                   );
@@ -624,6 +717,26 @@ export function AllBloodDonationRequestsList() {
           </Pagination>
         </div>
       </motion.section>
+
+      <EditDonationRequestDialog
+        key={editTarget?._id ?? "none"}
+        request={editTarget}
+        open={editTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditTarget(null);
+        }}
+        requesterEmail={currentUser.email}
+        onSaved={refetchList}
+      />
+      <DeleteDonationRequestDialog
+        request={deleteTarget}
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        requesterEmail={currentUser.email}
+        onDeleted={refetchList}
+      />
     </motion.div>
   );
 }

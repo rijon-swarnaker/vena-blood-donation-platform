@@ -311,6 +311,19 @@ const updateDonationStatus = async (req, res, next) => {
         next(error);
     }
 };
+const getVolunteerOverview = async (req, res, next) => {
+    try {
+        const data = await DonationService.getVolunteerOverview();
+        res.status(200).json({
+            success: true,
+            message: "Volunteer overview retrieved successfully",
+            data,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+};
 export const DonationController = {
     getAllDonations,
     createDonationRequest,
@@ -321,4 +334,5 @@ export const DonationController = {
     updateDonationRequest,
     getAllDonationRequests,
     updateDonationStatus,
+    getVolunteerOverview,
 };

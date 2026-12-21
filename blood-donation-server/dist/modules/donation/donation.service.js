@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 import { donationsCollection, } from "./donation.model.js";
 import { UserCollection } from "../user/user.model.js";
+import { fundsCollection } from "../fund/fund.model.js";
 const getAllDonations = async () => {
     const donations = donationsCollection.find().toArray();
     return donations;
@@ -116,11 +117,22 @@ const deleteDonationRequest = async (id, requesterEmail) => {
             statusCode: 404,
         });
     }
-    if (existing.requesterEmail !== requesterEmail) {
-        throw Object.assign(new Error("You can only delete your own donation requests"), { statusCode: 403 });
+    // requesterEmail carries the updater's email: the owner, or an admin deleting any request.
+    const updater = await UserCollection.findOne({ email: requesterEmail });
+    if (!updater) {
+        throw Object.assign(new Error("User not found"), { statusCode: 404 });
     }
-    if (existing.status === "done" || existing.status === "canceled") {
-        throw Object.assign(new Error("Completed or canceled requests cannot be deleted"), { statusCode: 409 });
+    if (updater.status === "blocked") {
+        throw Object.assign(new Error("Blocked users cannot delete donation requests"), { statusCode: 403 });
+    }
+    const isAdmin = updater.role === "admin";
+    if (!isAdmin) {
+        if (existing.requesterEmail !== requesterEmail) {
+            throw Object.assign(new Error("You can only delete your own donation requests"), { statusCode: 403 });
+        }
+        if (existing.status === "done" || existing.status === "canceled") {
+            throw Object.assign(new Error("Completed or canceled requests cannot be deleted"), { statusCode: 409 });
+        }
     }
     await donationsCollection.deleteOne({ _id: existing._id });
     return existing;
@@ -134,11 +146,22 @@ const updateDonationRequest = async (id, requesterEmail, payload) => {
             statusCode: 404,
         });
     }
-    if (existing.requesterEmail !== requesterEmail) {
-        throw Object.assign(new Error("You can only edit your own donation requests"), { statusCode: 403 });
+    // requesterEmail carries the updater's email: the owner, or an admin editing any request.
+    const updater = await UserCollection.findOne({ email: requesterEmail });
+    if (!updater) {
+        throw Object.assign(new Error("User not found"), { statusCode: 404 });
     }
-    if (existing.status === "done" || existing.status === "canceled") {
-        throw Object.assign(new Error("Completed or canceled requests cannot be edited"), { statusCode: 409 });
+    if (updater.status === "blocked") {
+        throw Object.assign(new Error("Blocked users cannot edit donation requests"), { statusCode: 403 });
+    }
+    const isAdmin = updater.role === "admin";
+    if (!isAdmin) {
+        if (existing.requesterEmail !== requesterEmail) {
+            throw Object.assign(new Error("You can only edit your own donation requests"), { statusCode: 403 });
+        }
+        if (existing.status === "done" || existing.status === "canceled") {
+            throw Object.assign(new Error("Completed or canceled requests cannot be edited"), { statusCode: 409 });
+        }
     }
     const updated = await donationsCollection.findOneAndUpdate({ _id: existing._id }, { $set: { ...payload, updatedAt: new Date() } }, { returnDocument: "after" });
     if (!updated) {
@@ -194,6 +217,23 @@ const updateDonationStatus = async (id, updaterEmail, status) => {
     }
     return updated;
 };
+const getVolunteerOverview = async () => {
+    const [totalDonors, totalRequests, fundingGroups] = await Promise.all([
+        UserCollection.countDocuments({ role: "donor" }),
+        donationsCollection.countDocuments({}),
+        fundsCollection
+            .aggregate([
+            { $match: { status: "succeeded" } },
+            { $group: { _id: null, total: { $sum: "$amount" } } },
+        ])
+            .toArray(),
+    ]);
+    return {
+        totalDonors,
+        totalRequests,
+        totalFunding: fundingGroups[0]?.total ?? 0,
+    };
+};
 export const DonationService = {
     getAllDonations,
     createDonationRequest,
@@ -204,4 +244,5 @@ export const DonationService = {
     updateDonationRequest,
     getAllDonationRequests,
     updateDonationStatus,
+    getVolunteerOverview,
 };
