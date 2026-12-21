@@ -245,4 +245,6 @@ export const DonationService = {
     getAllDonationRequests,
     updateDonationStatus,
     getVolunteerOverview,
+    // Admin overview uses the same platform totals.
+    getAdminOverview: getVolunteerOverview,
 };

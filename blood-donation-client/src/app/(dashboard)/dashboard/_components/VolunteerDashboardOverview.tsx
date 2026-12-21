@@ -81,10 +81,16 @@ function StatCard({
   );
 }
 
-export function VolunteerDashboardOverview() {
+export function VolunteerDashboardOverview({
+  variant = "volunteer",
+}: {
+  variant?: "volunteer" | "admin";
+} = {}) {
+  const isAdmin = variant === "admin";
   const reduceMotion = useReducedMotion();
   const { data: session, isPending } = useSession();
   const user = session?.user;
+  const displayName = user?.name?.trim() || (isAdmin ? "Admin" : "Volunteer");
 
   const [stats, setStats] = React.useState<VolunteerOverviewStats | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -94,7 +100,9 @@ export function VolunteerDashboardOverview() {
   React.useEffect(() => {
     const controller = new AbortController();
 
-    fetch(`${API_BASE_URL}/api/v1/donations/volunteer-overview`, {
+    fetch(
+      `${API_BASE_URL}/api/v1/donations/${isAdmin ? "admin" : "volunteer"}-overview`,
+      {
       signal: controller.signal,
     })
       .then(async (response) => {
@@ -126,7 +134,7 @@ export function VolunteerDashboardOverview() {
       });
 
     return () => controller.abort();
-  }, [reloadNonce]);
+  }, [reloadNonce, isAdmin]);
 
   if (isPending || !user) {
     return (
@@ -171,14 +179,23 @@ export function VolunteerDashboardOverview() {
         <div className="min-w-0">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 dark:text-teal-300">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-teal-500" />
-            Volunteer Dashboard Overview
+            {isAdmin ? "Admin Dashboard Overview" : "Volunteer Dashboard Overview"}
           </span>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Welcome back, {user.name?.trim() || "Volunteer"}
+            {isAdmin ? (
+              <>
+                Welcome back,
+                <br />
+                {displayName}
+              </>
+            ) : (
+              <>Welcome back, {displayName}</>
+            )}
           </h1>
           <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
-            Coordinate active blood donation requests and keep request
-            statuses updated for patients and donors.
+            {isAdmin
+              ? "Monitor registered donors, community funding, and blood donation requests across the Vena network."
+              : "Coordinate active blood donation requests and keep request statuses updated for patients and donors."}
           </p>
         </div>
 
@@ -322,52 +339,119 @@ export function VolunteerDashboardOverview() {
                 {isLoading ? "Loading live ratio…" : ratioText}
               </p>
               <Link
-                href="/dashboard/volunteer/all-blood-donation-request"
+                href={
+                  isAdmin
+                    ? "/dashboard/admin/all-blood-donation-request"
+                    : "/dashboard/volunteer/all-blood-donation-request"
+                }
                 className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground underline-offset-4 transition-colors hover:text-red-700 hover:underline dark:hover:text-red-400"
               >
-                Update Request Statuses
+                {isAdmin ? "Manage Requests" : "Update Request Statuses"}
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
             </motion.section>
 
             <motion.section
               variants={fadeUpVariants}
-              aria-label="Volunteer coordination"
+              aria-label={isAdmin ? "Quick management" : "Volunteer coordination"}
               className="flex flex-col rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6"
             >
-              <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                Volunteer Coordination
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                As a volunteer, you can view all blood donation requests,
-                filter by status, and update donation statuses as they
-                progress.
-              </p>
+              {isAdmin ? (
+                <>
+                  <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                    Quick Management
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    Jump directly to user roles or blood request status
+                    management.
+                  </p>
 
-              <Link
-                href="/dashboard/volunteer/all-blood-donation-request"
-                className="group mt-auto flex items-center gap-3.5 rounded-2xl border border-border bg-muted/40 p-4 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white transition-transform group-hover:scale-105">
-                  <ClipboardList aria-hidden="true" className="size-5.5" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-foreground">
-                    All Blood Donation Requests
-                  </span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
-                    View requests &amp; update status
-                  </span>
-                </span>
-                <ChevronRight
-                  aria-hidden="true"
-                  className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                />
-              </Link>
+                  <div className="mt-auto space-y-3 pt-6">
+                    <Link
+                      href="/dashboard/admin/all-users"
+                      className="group flex items-center gap-3.5 rounded-2xl border border-border bg-muted/40 p-4 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white transition-transform group-hover:scale-105 dark:bg-white dark:text-slate-900">
+                        <Users aria-hidden="true" className="size-5.5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-foreground">
+                          All Users
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          Block, unblock, or assign roles
+                        </span>
+                      </span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                      />
+                    </Link>
+
+                    <Link
+                      href="/dashboard/admin/all-blood-donation-request"
+                      className="group flex items-center gap-3.5 rounded-2xl border border-border bg-muted/40 p-4 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white transition-transform group-hover:scale-105">
+                        <ClipboardList aria-hidden="true" className="size-5.5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-foreground">
+                          All Blood Donation Requests
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          Update status, edit, or remove
+                        </span>
+                      </span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                      />
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                    Volunteer Coordination
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    As a volunteer, you can view all blood donation requests,
+                    filter by status, and update donation statuses as they
+                    progress.
+                  </p>
+
+                  <Link
+                    href="/dashboard/volunteer/all-blood-donation-request"
+                    className="group mt-auto flex items-center gap-3.5 rounded-2xl border border-border bg-muted/40 p-4 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white transition-transform group-hover:scale-105">
+                      <ClipboardList aria-hidden="true" className="size-5.5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-foreground">
+                        All Blood Donation Requests
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        View requests &amp; update status
+                      </span>
+                    </span>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                    />
+                  </Link>
+                </>
+              )}
             </motion.section>
           </div>
         </>
       )}
     </motion.div>
   );
+}
+
+/** Admin variant of the shared overview (same live stats, admin copy/links). */
+export function AdminDashboardOverview() {
+  return <VolunteerDashboardOverview variant="admin" />;
 }

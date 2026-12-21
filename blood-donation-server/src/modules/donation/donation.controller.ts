@@ -443,6 +443,23 @@ const getVolunteerOverview = async (
   }
 };
 
+const getAdminOverview = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const data = await DonationService.getAdminOverview();
+    res.status(200).json({
+      success: true,
+      message: "Admin overview retrieved successfully",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const DonationController = {
   getAllDonations,
   createDonationRequest,
@@ -454,4 +471,5 @@ export const DonationController = {
   getAllDonationRequests,
   updateDonationStatus,
   getVolunteerOverview,
+  getAdminOverview,
 };
