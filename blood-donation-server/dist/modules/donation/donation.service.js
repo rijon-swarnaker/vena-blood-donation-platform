@@ -292,6 +292,34 @@ const getVolunteerOverview = async () => {
         totalFunding: fundingGroups[0]?.total ?? 0,
     };
 };
+const getNetworkImpactStats = async () => {
+    const [totalDonors, successfulDonations, activeRequests, fundingGroups, districtGroups] = await Promise.all([
+        UserCollection.countDocuments({ role: "donor" }),
+        donationsCollection.countDocuments({ status: "done" }),
+        donationsCollection.countDocuments({
+            status: { $in: ["pending", "inprogress"] },
+        }),
+        fundsCollection
+            .aggregate([
+            { $match: { status: "succeeded" } },
+            { $group: { _id: null, total: { $sum: "$amount" } } },
+        ])
+            .toArray(),
+        donationsCollection
+            .aggregate([
+            { $match: { status: { $in: ["pending", "inprogress"] } } },
+            { $group: { _id: "$recipientDistrict" } },
+        ])
+            .toArray(),
+    ]);
+    return {
+        totalDonors,
+        successfulDonations,
+        activeRequests,
+        activeDistricts: districtGroups.length,
+        totalFundsRaised: fundingGroups[0]?.total ?? 0,
+    };
+};
 export const DonationService = {
     getAllDonations,
     createDonationRequest,
@@ -306,4 +334,5 @@ export const DonationService = {
     // Admin overview uses the same platform totals.
     getAdminOverview: getVolunteerOverview,
     getPublicDonationRequests,
+    getNetworkImpactStats,
 };

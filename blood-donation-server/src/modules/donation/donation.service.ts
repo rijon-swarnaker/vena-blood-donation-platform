@@ -504,6 +504,45 @@ const getVolunteerOverview = async (): Promise<VolunteerOverviewStats> => {
   };
 };
 
+export interface NetworkImpactStats {
+  totalDonors: number;
+  successfulDonations: number;
+  activeRequests: number;
+  activeDistricts: number;
+  totalFundsRaised: number;
+}
+
+const getNetworkImpactStats = async (): Promise<NetworkImpactStats> => {
+  const [totalDonors, successfulDonations, activeRequests, fundingGroups, districtGroups] =
+    await Promise.all([
+      UserCollection.countDocuments({ role: "donor" }),
+      donationsCollection.countDocuments({ status: "done" }),
+      donationsCollection.countDocuments({
+        status: { $in: ["pending", "inprogress"] },
+      }),
+      fundsCollection
+        .aggregate<{ total: number }>([
+          { $match: { status: "succeeded" } },
+          { $group: { _id: null, total: { $sum: "$amount" } } },
+        ])
+        .toArray(),
+      donationsCollection
+        .aggregate<{ _id: string }>([
+          { $match: { status: { $in: ["pending", "inprogress"] } } },
+          { $group: { _id: "$recipientDistrict" } },
+        ])
+        .toArray(),
+    ]);
+
+  return {
+    totalDonors,
+    successfulDonations,
+    activeRequests,
+    activeDistricts: districtGroups.length,
+    totalFundsRaised: fundingGroups[0]?.total ?? 0,
+  };
+};
+
 export const DonationService = {
   getAllDonations,
   createDonationRequest,
@@ -518,4 +557,5 @@ export const DonationService = {
   // Admin overview uses the same platform totals.
   getAdminOverview: getVolunteerOverview,
   getPublicDonationRequests,
+  getNetworkImpactStats,
 };

@@ -494,6 +494,23 @@ const getPublicDonationRequests = async (
   }
 };
 
+const getNetworkImpact = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const data = await DonationService.getNetworkImpactStats();
+    res.status(200).json({
+      success: true,
+      message: "Network impact retrieved successfully",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const DonationController = {
   getAllDonations,
   createDonationRequest,
@@ -507,4 +524,5 @@ export const DonationController = {
   getVolunteerOverview,
   getAdminOverview,
   getPublicDonationRequests,
+  getNetworkImpact,
 };
