@@ -38,7 +38,39 @@ const createDonationRequest = async (payload) => {
     }
     return created;
 };
+const getMyDonationRequests = async (requesterEmail, status, page, limit) => {
+    const filter = status === "all"
+        ? { requesterEmail }
+        : { requesterEmail, status };
+    const total = await donationsCollection.countDocuments(filter);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const requests = await donationsCollection
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .toArray();
+    const grouped = await donationsCollection
+        .aggregate([
+        { $match: { requesterEmail } },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+    ])
+        .toArray();
+    const counts = {
+        all: 0,
+        pending: 0,
+        inprogress: 0,
+        done: 0,
+        canceled: 0,
+    };
+    for (const row of grouped) {
+        counts[row._id] = row.count;
+        counts.all += row.count;
+    }
+    return { requests, total, page, limit, totalPages, counts };
+};
 export const DonationService = {
     getAllDonations,
     createDonationRequest,
+    getMyDonationRequests,
 };

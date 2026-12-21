@@ -2,6 +2,7 @@
 import {
   donationsCollection,
   type BloodRequest,
+  type BloodRequestStatus,
   type CreateBloodRequestPayload,
 } from "./donation.model.js";
 import { UserCollection } from "../user/user.model.js";
@@ -59,7 +60,60 @@ const createDonationRequest = async (
   return created;
 };
 
+export interface MyDonationRequestsResult {
+  requests: BloodRequest[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  counts: Record<BloodRequestStatus, number> & { all: number };
+}
+
+const getMyDonationRequests = async (
+  requesterEmail: string,
+  status: BloodRequestStatus | "all",
+  page: number,
+  limit: number,
+): Promise<MyDonationRequestsResult> => {
+  const filter =
+    status === "all"
+      ? { requesterEmail }
+      : { requesterEmail, status };
+
+  const total = await donationsCollection.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+
+  const requests = await donationsCollection
+    .find(filter)
+    .sort({ createdAt: -1 })
+    .skip((page - 1) * limit)
+    .limit(limit)
+    .toArray();
+
+  const grouped = await donationsCollection
+    .aggregate<{ _id: BloodRequestStatus; count: number }>([
+      { $match: { requesterEmail } },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ])
+    .toArray();
+
+  const counts: MyDonationRequestsResult["counts"] = {
+    all: 0,
+    pending: 0,
+    inprogress: 0,
+    done: 0,
+    canceled: 0,
+  };
+  for (const row of grouped) {
+    counts[row._id] = row.count;
+    counts.all += row.count;
+  }
+
+  return { requests, total, page, limit, totalPages, counts };
+};
+
 export const DonationService = {
   getAllDonations,
   createDonationRequest,
+  getMyDonationRequests,
 };

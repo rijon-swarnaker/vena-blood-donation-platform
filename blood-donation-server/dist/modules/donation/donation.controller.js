@@ -1,11 +1,11 @@
 import { DonationService } from "./donation.service.js";
-import { BLOOD_GROUPS, } from "./donation.model.js";
+import { BLOOD_GROUPS, BLOOD_REQUEST_STATUS, } from "./donation.model.js";
 const getAllDonations = async (req, res, next) => {
     try {
         res.status(200).json({
             success: true,
             message: "Donations retrieved successfully",
-            data: await DonationService.getAllDonations()
+            data: await DonationService.getAllDonations(),
         });
     }
     catch (error) {
@@ -72,7 +72,36 @@ const createDonationRequest = async (req, res, next) => {
         next(error);
     }
 };
+const getMyDonationRequests = async (req, res, next) => {
+    try {
+        const requesterEmail = String(req.query.requesterEmail ?? "").trim();
+        if (!requesterEmail) {
+            res.status(400).json({
+                success: false,
+                message: "requesterEmail query parameter is required",
+            });
+            return;
+        }
+        const rawStatus = String(req.query.status ?? "all");
+        const status = rawStatus === "all" ||
+            BLOOD_REQUEST_STATUS.includes(rawStatus)
+            ? rawStatus
+            : "all";
+        const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
+        const limit = Math.min(50, Math.max(1, Number.parseInt(String(req.query.limit ?? "5"), 10) || 5));
+        const data = await DonationService.getMyDonationRequests(requesterEmail, status, page, limit);
+        res.status(200).json({
+            success: true,
+            message: "My donation requests retrieved successfully",
+            data,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+};
 export const DonationController = {
     getAllDonations,
     createDonationRequest,
+    getMyDonationRequests,
 };

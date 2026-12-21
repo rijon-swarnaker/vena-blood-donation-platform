@@ -2,7 +2,9 @@ import { NextFunction, Request, Response } from "express";
 import { DonationService } from "./donation.service.js";
 import {
   BLOOD_GROUPS,
+  BLOOD_REQUEST_STATUS,
   type BloodGroup,
+  type BloodRequestStatus,
   type CreateBloodRequestPayload,
 } from "./donation.model.js";
 
@@ -94,7 +96,53 @@ const createDonationRequest = async (
   }
 };
 
+const getMyDonationRequests = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const requesterEmail = String(req.query.requesterEmail ?? "").trim();
+    if (!requesterEmail) {
+      res.status(400).json({
+        success: false,
+        message: "requesterEmail query parameter is required",
+      });
+      return;
+    }
+
+    const rawStatus = String(req.query.status ?? "all");
+    const status: BloodRequestStatus | "all" =
+      rawStatus === "all" ||
+      (BLOOD_REQUEST_STATUS as readonly string[]).includes(rawStatus)
+        ? (rawStatus as BloodRequestStatus | "all")
+        : "all";
+
+    const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
+    const limit = Math.min(
+      50,
+      Math.max(1, Number.parseInt(String(req.query.limit ?? "5"), 10) || 5),
+    );
+
+    const data = await DonationService.getMyDonationRequests(
+      requesterEmail,
+      status,
+      page,
+      limit,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "My donation requests retrieved successfully",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const DonationController = {
   getAllDonations,
   createDonationRequest,
+  getMyDonationRequests,
 };
