@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 
 import { AuthSidePanel } from "@/components/auth/AuthSidePanel";
@@ -34,7 +35,9 @@ export default function LoginPage() {
       />
 
       <div className="flex items-center justify-center bg-slate-50 px-4 py-10 sm:px-6 lg:px-8 dark:bg-slate-950">
-        <LoginForm />
+        <Suspense fallback={null}>
+          <LoginForm />
+        </Suspense>
       </div>
     </section>
   );

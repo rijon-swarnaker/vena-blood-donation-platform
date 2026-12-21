@@ -1,3 +1,4 @@
+import { ObjectId } from "mongodb";
 import { donationsCollection, } from "./donation.model.js";
 import { UserCollection } from "../user/user.model.js";
 const getAllDonations = async () => {
@@ -69,8 +70,12 @@ const getMyDonationRequests = async (requesterEmail, status, page, limit) => {
     }
     return { requests, total, page, limit, totalPages, counts };
 };
+const getDonationById = async (id) => {
+    return donationsCollection.findOne({ _id: new ObjectId(id) });
+};
 export const DonationService = {
     getAllDonations,
     createDonationRequest,
     getMyDonationRequests,
+    getDonationById,
 };

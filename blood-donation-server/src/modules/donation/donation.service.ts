@@ -1,4 +1,5 @@
 
+import { ObjectId } from "mongodb";
 import {
   donationsCollection,
   type BloodRequest,
@@ -112,8 +113,13 @@ const getMyDonationRequests = async (
   return { requests, total, page, limit, totalPages, counts };
 };
 
+const getDonationById = async (id: string): Promise<BloodRequest | null> => {
+  return donationsCollection.findOne({ _id: new ObjectId(id) });
+};
+
 export const DonationService = {
   getAllDonations,
   createDonationRequest,
   getMyDonationRequests,
+  getDonationById,
 };

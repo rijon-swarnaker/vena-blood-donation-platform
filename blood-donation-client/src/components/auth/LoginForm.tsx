@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import { ArrowRight, CircleAlert, Loader2, Mail } from "lucide-react";
 
@@ -27,8 +27,17 @@ const itemVariants: Variants = {
 
 export function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const reduceMotion = useReducedMotion();
   const { data: session } = useSession();
+
+  // Honor ?redirect=/path (set by protected pages) after sign-in; only
+  // same-site absolute paths are accepted.
+  const rawRedirect = searchParams.get("redirect");
+  const redirectTarget =
+    rawRedirect && rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")
+      ? rawRedirect
+      : "/";
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -37,12 +46,12 @@ export function LoginForm() {
   const [formError, setFormError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-  // Already signed in? Go straight home.
+  // Already signed in? Go straight to the redirect target (or home).
   React.useEffect(() => {
     if (session?.user) {
-      router.replace("/");
+      router.replace(redirectTarget);
     }
-  }, [session, router]);
+  }, [session, router, redirectTarget]);
 
   const validate = (): FieldErrors => {
     const next: FieldErrors = {};
@@ -74,7 +83,7 @@ export function LoginForm() {
         email: email.trim(),
         password,
         rememberMe,
-        callbackURL: "/",
+        callbackURL: redirectTarget,
       });
 
       if (error) {
@@ -86,7 +95,7 @@ export function LoginForm() {
         return;
       }
 
-      router.push("/");
+      router.push(redirectTarget);
       router.refresh();
     } catch {
       setIsSubmitting(false);

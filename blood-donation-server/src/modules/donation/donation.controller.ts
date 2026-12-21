@@ -141,8 +141,45 @@ const getMyDonationRequests = async (
   }
 };
 
+const getDonationById = async (
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid donation request id",
+      });
+      return;
+    }
+
+    const donation = await DonationService.getDonationById(id);
+
+    if (!donation) {
+      res.status(404).json({
+        success: false,
+        message: "Donation request not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Donation request retrieved successfully",
+      data: donation,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const DonationController = {
   getAllDonations,
   createDonationRequest,
   getMyDonationRequests,
+  getDonationById,
 };
