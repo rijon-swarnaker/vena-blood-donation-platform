@@ -426,6 +426,23 @@ const updateDonationStatus = async (
   }
 };
 
+const getVolunteerOverview = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const data = await DonationService.getVolunteerOverview();
+    res.status(200).json({
+      success: true,
+      message: "Volunteer overview retrieved successfully",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const DonationController = {
   getAllDonations,
   createDonationRequest,
@@ -436,4 +453,5 @@ export const DonationController = {
   updateDonationRequest,
   getAllDonationRequests,
   updateDonationStatus,
+  getVolunteerOverview,
 };

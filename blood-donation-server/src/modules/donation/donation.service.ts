@@ -7,6 +7,7 @@ import {
   type CreateBloodRequestPayload,
 } from "./donation.model.js";
 import { UserCollection } from "../user/user.model.js";
+import { fundsCollection } from "../fund/fund.model.js";
 
 
 const getAllDonations = async (): Promise<BloodRequest[]> => {
@@ -348,6 +349,31 @@ const updateDonationStatus = async (
   return updated;
 };
 
+export interface VolunteerOverviewStats {
+  totalDonors: number;
+  totalRequests: number;
+  totalFunding: number;
+}
+
+const getVolunteerOverview = async (): Promise<VolunteerOverviewStats> => {
+  const [totalDonors, totalRequests, fundingGroups] = await Promise.all([
+    UserCollection.countDocuments({ role: "donor" }),
+    donationsCollection.countDocuments({}),
+    fundsCollection
+      .aggregate<{ total: number }>([
+        { $match: { status: "succeeded" } },
+        { $group: { _id: null, total: { $sum: "$amount" } } },
+      ])
+      .toArray(),
+  ]);
+
+  return {
+    totalDonors,
+    totalRequests,
+    totalFunding: fundingGroups[0]?.total ?? 0,
+  };
+};
+
 export const DonationService = {
   getAllDonations,
   createDonationRequest,
@@ -358,4 +384,5 @@ export const DonationService = {
   updateDonationRequest,
   getAllDonationRequests,
   updateDonationStatus,
+  getVolunteerOverview,
 };
