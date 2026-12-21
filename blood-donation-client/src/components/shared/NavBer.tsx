@@ -3,17 +3,23 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   AnimatePresence,
   motion,
   useReducedMotion,
   type Variants,
 } from "motion/react";
-import { Menu, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 
+import { useSession } from "@/lib/auth-client";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import {
+  signOutUser,
+  UserAvatar,
+  UserMenu,
+} from "@/components/shared/UserMenu";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -93,6 +99,9 @@ function NavLink({
 
 export default function NavBerPage() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { data: session, isPending: isSessionPending } = useSession();
+  const currentUser = session?.user;
   const reduceMotion = useReducedMotion();
   const headerRef = React.useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -135,6 +144,13 @@ export default function NavBerPage() {
     setMenuOpen(false);
   }
 
+  const handleMobileSignOut = async () => {
+    await signOutUser();
+    setMenuOpen(false);
+    router.push("/");
+    router.refresh();
+  };
+
   return (
     <header
       ref={headerRef}
@@ -174,24 +190,46 @@ export default function NavBerPage() {
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2 lg:ml-0">
           <ThemeToggle />
-          <Link
-            href="/login"
-            className={cn(
-              buttonVariants({ variant: "ghost", size: "lg" }),
-              "hidden sm:inline-flex",
-            )}
-          >
-            Login
-          </Link>
-          <Link
-            href="/register"
-            className={cn(
-              buttonVariants({ variant: "default", size: "lg" }),
-              "hidden md:inline-flex",
-            )}
-          >
-            Become a Donor
-          </Link>
+          {isSessionPending ? (
+            <span
+              aria-hidden="true"
+              className="hidden h-9 w-36 animate-pulse rounded-lg bg-muted sm:block"
+            />
+          ) : currentUser ? (
+            <>
+              <Link
+                href="/dashboard"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "lg" }),
+                  "hidden md:inline-flex",
+                )}
+              >
+                Dashboard
+              </Link>
+              <UserMenu user={currentUser} />
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "lg" }),
+                  "hidden sm:inline-flex",
+                )}
+              >
+                Login
+              </Link>
+              <Link
+                href="/register"
+                className={cn(
+                  buttonVariants({ variant: "default", size: "lg" }),
+                  "hidden md:inline-flex",
+                )}
+              >
+                Become a Donor
+              </Link>
+            </>
+          )}
           <Button
             type="button"
             variant="ghost"
@@ -248,26 +286,66 @@ export default function NavBerPage() {
               ))}
               <motion.div
                 variants={mobileItemVariants}
-                className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-4 pb-1"
+                className="mt-3 border-t border-border pt-4 pb-1"
               >
-                <Link
-                  href="/login"
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "lg" }),
-                    "w-full transition-transform active:scale-95",
-                  )}
-                >
-                  Login
-                </Link>
-                <Link
-                  href="/register"
-                  className={cn(
-                    buttonVariants({ variant: "default", size: "lg" }),
-                    "w-full transition-transform active:scale-95",
-                  )}
-                >
-                  Become a Donor
-                </Link>
+                {currentUser ? (
+                  <>
+                    <div className="mb-3 flex items-center gap-3 px-1">
+                      <UserAvatar user={currentUser} />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          {currentUser.name ?? "Donor"}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {currentUser.email}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Link
+                        href="/dashboard"
+                        className={cn(
+                          buttonVariants({ variant: "default", size: "lg" }),
+                          "w-full transition-transform active:scale-95",
+                        )}
+                      >
+                        <LayoutDashboard aria-hidden="true" />
+                        Dashboard
+                      </Link>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        onClick={handleMobileSignOut}
+                        className="w-full transition-transform active:scale-95"
+                      >
+                        <LogOut aria-hidden="true" />
+                        Sign Out
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Link
+                      href="/login"
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "lg" }),
+                        "w-full transition-transform active:scale-95",
+                      )}
+                    >
+                      Login
+                    </Link>
+                    <Link
+                      href="/register"
+                      className={cn(
+                        buttonVariants({ variant: "default", size: "lg" }),
+                        "w-full transition-transform active:scale-95",
+                      )}
+                    >
+                      Become a Donor
+                    </Link>
+                  </div>
+                )}
               </motion.div>
             </motion.nav>
           </motion.div>
