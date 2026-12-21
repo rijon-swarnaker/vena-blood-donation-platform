@@ -27,6 +27,7 @@ const createDonationRequest = async (payload) => {
         assignedDonorId: null,
         assignedDonorName: null,
         assignedDonorEmail: null,
+        assignedDonorImage: null,
         createdAt: now,
         updatedAt: now,
     };
@@ -73,9 +74,43 @@ const getMyDonationRequests = async (requesterEmail, status, page, limit) => {
 const getDonationById = async (id) => {
     return donationsCollection.findOne({ _id: new ObjectId(id) });
 };
+const assignDonor = async (id, donorEmail) => {
+    const donor = await UserCollection.findOne({ email: donorEmail });
+    if (!donor) {
+        throw Object.assign(new Error("Donor not found"), { statusCode: 404 });
+    }
+    if (donor.status === "blocked") {
+        throw Object.assign(new Error("Blocked users cannot confirm donation requests"), { statusCode: 403 });
+    }
+    // Any signed-in role (donor, volunteer, admin) may confirm; blocked users may not.
+    // Atomic single-claim: only one concurrent update can win the pending -> inprogress transition.
+    const updated = await donationsCollection.findOneAndUpdate({ _id: new ObjectId(id), status: "pending" }, {
+        $set: {
+            assignedDonorId: donor._id.toString(),
+            assignedDonorName: donor.name,
+            assignedDonorEmail: donor.email,
+            assignedDonorImage: donor.image ?? null,
+            status: "inprogress",
+            updatedAt: new Date(),
+        },
+    }, { returnDocument: "after" });
+    if (!updated) {
+        const existing = await donationsCollection.findOne({
+            _id: new ObjectId(id),
+        });
+        if (!existing) {
+            throw Object.assign(new Error("Donation request not found"), {
+                statusCode: 404,
+            });
+        }
+        throw Object.assign(new Error("This donation request has already been claimed"), { statusCode: 409 });
+    }
+    return updated;
+};
 export const DonationService = {
     getAllDonations,
     createDonationRequest,
     getMyDonationRequests,
     getDonationById,
+    assignDonor,
 };

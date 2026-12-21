@@ -46,6 +46,7 @@ export interface BloodRequest {
   assignedDonorId: string | null;
   assignedDonorName: string | null;
   assignedDonorEmail: string | null;
+  assignedDonorImage: string | null;
 
   createdAt: string;
   updatedAt: string;

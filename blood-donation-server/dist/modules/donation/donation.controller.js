@@ -128,9 +128,39 @@ const getDonationById = async (req, res, next) => {
         next(error);
     }
 };
+const assignDonation = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const donorEmail = req.body?.donorEmail?.trim() ?? "";
+        if (!/^[a-f\d]{24}$/i.test(id)) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid donation request id",
+            });
+            return;
+        }
+        if (!donorEmail) {
+            res.status(400).json({
+                success: false,
+                message: "donorEmail is required",
+            });
+            return;
+        }
+        const updated = await DonationService.assignDonor(id, donorEmail);
+        res.status(200).json({
+            success: true,
+            message: "Donation request confirmed successfully",
+            data: updated,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+};
 export const DonationController = {
     getAllDonations,
     createDonationRequest,
     getMyDonationRequests,
     getDonationById,
+    assignDonation,
 };

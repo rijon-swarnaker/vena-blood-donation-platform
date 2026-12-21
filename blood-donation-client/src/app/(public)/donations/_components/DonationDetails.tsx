@@ -16,6 +16,7 @@ import {
   Heart,
   HeartPulse,
   Hospital,
+  Loader2,
   Map,
   MapPin,
   Navigation,
@@ -28,7 +29,18 @@ import {
   type BloodRequest,
   type BloodRequestStatus,
 } from "../../../../../types/blood-request";
+import { toast } from "sonner";
+
 import { useSession } from "@/lib/auth-client";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getInitials } from "@/components/shared/UserMenu";
 import { cn } from "@/lib/utils";
@@ -135,6 +147,8 @@ export function DonationDetails({ id }: { id: string }) {
   const { data: session, isPending: isSessionPending } = useSession();
   const [state, setState] = React.useState<LoadState>({ kind: "loading" });
   const [reloadNonce, setReloadNonce] = React.useState(0);
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [isConfirming, setIsConfirming] = React.useState(false);
 
   // Details are private: guests are sent to login (and returned here after sign-in).
   React.useEffect(() => {
@@ -265,6 +279,61 @@ export function DonationDetails({ id }: { id: string }) {
   const isPending = request.status === "pending";
   const formattedDate = formatDate(request.donationDate);
   const formattedTime = formatTime(request.donationTime);
+
+  const currentUser = session?.user;
+  const isRequester =
+    !!currentUser &&
+    (currentUser.id === request.requesterId ||
+      currentUser.email.toLowerCase() === request.requesterEmail.toLowerCase());
+  // Any signed-in non-requester (donor, volunteer, or admin) may confirm.
+  const canDonate = isPending && !isRequester;
+
+  const handleConfirmDonate = async () => {
+    if (!currentUser || isConfirming) return;
+    setIsConfirming(true);
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/v1/donations/${encodeURIComponent(request._id)}/assign`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            donorId: currentUser.id,
+            donorEmail: currentUser.email,
+          }),
+        },
+      );
+      const payload: unknown = await response.json().catch(() => null);
+      const message =
+        payload &&
+        typeof payload === "object" &&
+        "message" in payload &&
+        typeof payload.message === "string"
+          ? payload.message
+          : undefined;
+
+      if (!response.ok) {
+        throw new Error(message ?? "Failed to confirm donation request.");
+      }
+
+      toast.success(message ?? "Donation request confirmed successfully");
+      setConfirmOpen(false);
+      setState({ kind: "loading" });
+      setReloadNonce((nonce) => nonce + 1);
+    } catch (caught) {
+      toast.error(
+        caught instanceof Error
+          ? caught.message
+          : "Failed to confirm donation request.",
+      );
+      // Sync with the server (e.g. another donor claimed it first).
+      setConfirmOpen(false);
+      setState({ kind: "loading" });
+      setReloadNonce((nonce) => nonce + 1);
+    } finally {
+      setIsConfirming(false);
+    }
+  };
 
   return (
     <motion.div
@@ -549,25 +618,107 @@ export function DonationDetails({ id }: { id: string }) {
 
             <h3 className="mt-4 text-lg font-bold tracking-tight text-foreground">
               {isPending
-                ? `Ready to help ${firstName}?`
+                ? isRequester
+                  ? "This is your request"
+                  : `Ready to help ${firstName}?`
                 : "This request is no longer pending"}
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
               {isPending
-                ? "Confirming this request assigns you as the donor. Only one donor can confirm a pending request."
+                ? isRequester
+                  ? "You created this donation request, so you cannot donate to it yourself. Another user can confirm it from their account."
+                  : "Confirming this request assigns you as the donor. Only one person can confirm a pending request."
                 : "Donation for this request has already been assigned or closed, so new confirmations are not accepted."}
             </p>
 
-            {/* Donate confirmation is intentionally not implemented yet. */}
-            <Button
-              type="button"
-              disabled={!isPending}
-              title={isPending ? "Donation confirmation coming soon" : undefined}
-              className="mt-4 h-11 w-full rounded-xl bg-red-600 text-base text-white hover:bg-red-700 disabled:bg-muted disabled:text-muted-foreground dark:bg-red-600 dark:hover:bg-red-500"
-            >
-              <Heart aria-hidden="true" className="size-4.5" />
-              Donate Now
-            </Button>
+            {canDonate && (
+              <>
+                <Button
+                  type="button"
+                  onClick={() => setConfirmOpen(true)}
+                  className="mt-4 h-11 w-full rounded-xl bg-red-600 text-base text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500"
+                >
+                  <Heart aria-hidden="true" className="size-4.5" />
+                  Donate Now
+                </Button>
+
+                <AlertDialog
+                  open={confirmOpen}
+                  onOpenChange={(open) => {
+                    if (!isConfirming) setConfirmOpen(open);
+                  }}
+                >
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Confirm donation</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Confirming assigns you as the donor for{" "}
+                        {request.recipientName}&apos;s request. The status
+                        will change from Pending to In Progress and your name
+                        and email will be shown as the assigned donor.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-border bg-muted/40 p-4 text-sm">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          Blood Group
+                        </dt>
+                        <dd className="mt-0.5 font-semibold text-foreground">
+                          {request.bloodGroup}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">
+                          Hospital
+                        </dt>
+                        <dd className="mt-0.5 font-semibold text-foreground">
+                          {request.hospitalName}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Date</dt>
+                        <dd className="mt-0.5 font-semibold text-foreground">
+                          {formattedDate}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Time</dt>
+                        <dd className="mt-0.5 font-semibold tabular-nums text-foreground">
+                          {formattedTime}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <AlertDialogFooter>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isConfirming}
+                        onClick={() => setConfirmOpen(false)}
+                        className="rounded-xl"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        disabled={isConfirming}
+                        aria-busy={isConfirming}
+                        onClick={handleConfirmDonate}
+                        className="rounded-xl bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500"
+                      >
+                        {isConfirming ? (
+                          <Loader2 aria-hidden="true" className="animate-spin" />
+                        ) : (
+                          <Heart aria-hidden="true" />
+                        )}
+                        {isConfirming ? "Confirming…" : "Confirm Donation"}
+                      </Button>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </>
+            )}
 
             <div className="mt-5 border-t border-border pt-4">
               <p className="text-xs text-muted-foreground">
@@ -622,6 +773,62 @@ export function DonationDetails({ id }: { id: string }) {
               Only approved public requester information is displayed prior to
               donation confirmation.
             </p>
+          </motion.section>
+
+          <motion.section
+            variants={fadeUpVariants}
+            aria-label="Assigned donor"
+            className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6"
+          >
+            <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              Assigned Donor
+            </h2>
+            {request.assignedDonorName ? (
+              <div className="mt-4 flex items-center gap-3">
+                <Avatar size="lg" className="size-12">
+                  {request.assignedDonorImage ? (
+                    <AvatarImage
+                      src={request.assignedDonorImage}
+                      alt={request.assignedDonorName}
+                    />
+                  ) : null}
+                  <AvatarFallback className="bg-primary text-sm font-bold text-primary-foreground">
+                    {getInitials({
+                      name: request.assignedDonorName,
+                      email: request.assignedDonorEmail,
+                    })}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {request.assignedDonorName}
+                  </p>
+                  <p
+                    className="truncate text-xs text-muted-foreground"
+                    title={request.assignedDonorEmail ?? undefined}
+                  >
+                    {request.assignedDonorEmail}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 flex items-center gap-3">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-dashed border-border bg-muted/40">
+                  <User
+                    aria-hidden="true"
+                    className="size-5 text-muted-foreground"
+                  />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground">
+                    Not assigned yet
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    The donor who confirms this request will appear here.
+                  </p>
+                </div>
+              </div>
+            )}
           </motion.section>
         </div>
       </div>
