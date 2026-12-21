@@ -102,6 +102,12 @@ export default function NavBerPage() {
   const router = useRouter();
   const { data: session, isPending: isSessionPending } = useSession();
   const currentUser = session?.user;
+  const currentRole =
+    currentUser?.role === "admin" || currentUser?.role === "volunteer"
+      ? currentUser.role
+      : "donor";
+  // Signed-in users land on their role-based funding page inside the dashboard.
+  const fundingHref = currentUser ? `/dashboard/${currentRole}/funding` : "/funding";
   const reduceMotion = useReducedMotion();
   const headerRef = React.useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -179,13 +185,17 @@ export default function NavBerPage() {
           aria-label="Primary"
           className="hidden flex-1 items-center justify-center gap-1 lg:flex"
         >
-          {NAV_LINKS.map((link) => (
-            <NavLink
-              key={link.href}
-              {...link}
-              active={isActive(pathname, link.href)}
-            />
-          ))}
+          {NAV_LINKS.map((link) => {
+            const href = link.href === "/funding" ? fundingHref : link.href;
+            return (
+              <NavLink
+                key={link.href}
+                {...link}
+                href={href}
+                active={isActive(pathname, href)}
+              />
+            );
+          })}
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2 lg:ml-0">
@@ -275,15 +285,19 @@ export default function NavBerPage() {
               variants={mobileListVariants}
               className="mx-auto flex w-full max-w-7xl flex-col gap-1 px-4 py-3 sm:px-6"
             >
-              {NAV_LINKS.map((link) => (
-                <motion.div key={link.href} variants={mobileItemVariants}>
-                  <NavLink
-                    {...link}
-                    mobile
-                    active={isActive(pathname, link.href)}
-                  />
-                </motion.div>
-              ))}
+              {NAV_LINKS.map((link) => {
+                const href = link.href === "/funding" ? fundingHref : link.href;
+                return (
+                  <motion.div key={link.href} variants={mobileItemVariants}>
+                    <NavLink
+                      {...link}
+                      href={href}
+                      mobile
+                      active={isActive(pathname, href)}
+                    />
+                  </motion.div>
+                );
+              })}
               <motion.div
                 variants={mobileItemVariants}
                 className="mt-3 border-t border-border pt-4 pb-1"

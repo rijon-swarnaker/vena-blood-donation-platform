@@ -41,6 +41,12 @@ export const auth = betterAuth({
         required: true,
         input: true,
       },
+      status: {
+        type: ["active", "blocked"],
+        required: false,
+        defaultValue: "active",
+        input: false,
+      },
 
       role: {
         type: ["donor" , 'volunteer' , 'admin'],

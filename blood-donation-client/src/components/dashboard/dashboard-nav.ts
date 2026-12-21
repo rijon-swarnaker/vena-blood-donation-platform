@@ -52,6 +52,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, readonly DashboardNavItem[]> = {
       href: "/dashboard/donor/my-donation-requests",
       Icon: Droplets,
     },
+    { label: "Funding", href: "/dashboard/donor/funding", Icon: Droplets },
   ],
   volunteer: [
     { label: "Dashboard Overview", href: "/dashboard/volunteer", Icon: LayoutDashboard },
@@ -61,15 +62,18 @@ export const ROLE_NAV_ITEMS: Record<UserRole, readonly DashboardNavItem[]> = {
       href: "/dashboard/volunteer/all-blood-donation-request",
       Icon: Droplet,
     },
+    { label: "Funding", href: "/dashboard/volunteer/funding", Icon: Droplets },
   ],
   admin: [
     { label: "Dashboard Overview", href: "/dashboard/admin", Icon: LayoutDashboard },
     { label: "My Profile", href: "/dashboard/admin/profile", Icon: UserRound },
+    
     { label: "All Users", href: "/dashboard/admin/all-users", Icon: Users },
     {
       label: "All Blood Donation Requests",
       href: "/dashboard/admin/all-blood-donation-request",
       Icon: Droplet,
     },
+    { label: "Funding", href: "/dashboard/admin/funding", Icon: Droplets },
   ],
 };

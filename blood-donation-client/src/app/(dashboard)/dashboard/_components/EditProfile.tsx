@@ -76,6 +76,7 @@ export interface EditableUserProfile {
   bloodGroup?: string | null;
   district?: string | null;
   upazila?: string | null;
+  status?: string | null;
 }
 
 interface EditProfileProps {
