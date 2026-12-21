@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "motion/react";
-import { toast } from "sonner";
 import {
   Activity,
   Ban,
@@ -11,13 +10,9 @@ import {
   CircleAlert,
   Clock3,
   Droplet,
-  Eye,
   Files,
   Heart,
-  Loader2,
-  Pencil,
   Plus,
-  Trash2,
   UserRound,
   XCircle,
   type LucideIcon,
@@ -28,15 +23,10 @@ import {
   type BloodRequestStatus,
 } from "../../../../../types/blood-request";
 import { useSession } from "@/lib/auth-client";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DonationRequestActions } from "@/app/(dashboard)/dashboard/_components/DonationRequestActions";
+import { DeleteDonationRequestDialog } from "@/app/(dashboard)/dashboard/_components/DeleteDonationRequestDialog";
+import { EditDonationRequestDialog } from "@/app/(dashboard)/dashboard/_components/EditDonationRequestDialog";
 import { cn } from "@/lib/utils";
 
 const API_BASE_URL =
@@ -188,7 +178,7 @@ export function DonorDashboardOverview() {
   const [reloadNonce, setReloadNonce] = React.useState(0);
 
   const [deleteTarget, setDeleteTarget] = React.useState<BloodRequest | null>(null);
-  const [isDeleting, setIsDeleting] = React.useState(false);
+  const [editTarget, setEditTarget] = React.useState<BloodRequest | null>(null);
 
   React.useEffect(() => {
     if (!user?.email) return;
@@ -238,45 +228,10 @@ export function DonorDashboardOverview() {
     return () => controller.abort();
   }, [user?.email, reloadNonce]);
 
-  const handleDelete = async () => {
-    if (!deleteTarget || !user || isDeleting) return;
-    setIsDeleting(true);
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/v1/donations/${encodeURIComponent(deleteTarget._id)}`,
-        {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ requesterEmail: user.email }),
-        },
-      );
-      const payload: unknown = await response.json().catch(() => null);
-      const message =
-        payload &&
-        typeof payload === "object" &&
-        "message" in payload &&
-        typeof payload.message === "string"
-          ? payload.message
-          : undefined;
-
-      if (!response.ok) {
-        throw new Error(message ?? "Failed to delete donation request.");
-      }
-
-      toast.success(message ?? "Donation request deleted successfully");
-      setDeleteTarget(null);
-      setIsLoading(true);
-      setError(null);
-      setReloadNonce((nonce) => nonce + 1);
-    } catch (caught) {
-      toast.error(
-        caught instanceof Error
-          ? caught.message
-          : "Failed to delete donation request.",
-      );
-    } finally {
-      setIsDeleting(false);
-    }
+  const refetchOverview = () => {
+    setIsLoading(true);
+    setError(null);
+    setReloadNonce((nonce) => nonce + 1);
   };
 
   if (isPending || !user) {
@@ -482,9 +437,6 @@ export function DonorDashboardOverview() {
                 <tbody className="divide-y divide-border">
                   {requests.map((request, index) => {
                     const badge = STATUS_BADGES[request.status];
-                    const isModifiable =
-                      request.status === "pending" ||
-                      request.status === "inprogress";
                     return (
                       <motion.tr
                         key={request._id}
@@ -534,46 +486,11 @@ export function DonorDashboardOverview() {
                           </span>
                         </td>
                         <td className="px-4 py-4 pr-6">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <Link
-                              href={`/donations/${request._id}`}
-                              aria-label={`View details for ${request.recipientName}`}
-                              className={cn(
-                                buttonVariants({ variant: "outline", size: "sm" }),
-                                "h-8 rounded-lg px-3",
-                              )}
-                            >
-                              <Eye aria-hidden="true" className="size-3.5" />
-                              View
-                            </Link>
-                            {isModifiable && (
-                              <>
-                                {/* Edit flow is intentionally not implemented yet. */}
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  title="Edit coming soon"
-                                  aria-label={`Edit request for ${request.recipientName} (coming soon)`}
-                                  className="h-8 rounded-lg px-3"
-                                >
-                                  <Pencil aria-hidden="true" className="size-3.5" />
-                                  Edit
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => setDeleteTarget(request)}
-                                  aria-label={`Delete request for ${request.recipientName}`}
-                                  className="h-8 rounded-lg border-red-200 px-3 text-red-700 hover:bg-red-50 hover:text-red-800 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
-                                >
-                                  <Trash2 aria-hidden="true" className="size-3.5" />
-                                  Delete
-                                </Button>
-                              </>
-                            )}
-                          </div>
+                          <DonationRequestActions
+                            request={request}
+                            onEdit={setEditTarget}
+                            onDelete={setDeleteTarget}
+                          />
                         </td>
                       </motion.tr>
                     );
@@ -635,49 +552,26 @@ export function DonorDashboardOverview() {
         </div>
       </motion.section>
 
-      {/* Delete confirmation */}
-      <AlertDialog
+      {/* Edit + delete dialogs */}
+      <EditDonationRequestDialog
+        key={editTarget?._id ?? "none"}
+        request={editTarget}
+        open={editTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditTarget(null);
+        }}
+        requesterEmail={user.email}
+        onSaved={refetchOverview}
+      />
+      <DeleteDonationRequestDialog
+        request={deleteTarget}
         open={deleteTarget !== null}
         onOpenChange={(open) => {
-          if (!open && !isDeleting) setDeleteTarget(null);
+          if (!open) setDeleteTarget(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete donation request?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This permanently deletes the request for{" "}
-              {deleteTarget?.recipientName} at {deleteTarget?.hospitalName}.
-              This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isDeleting}
-              onClick={() => setDeleteTarget(null)}
-              className="rounded-xl"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={isDeleting}
-              aria-busy={isDeleting}
-              onClick={handleDelete}
-              className="rounded-xl bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500"
-            >
-              {isDeleting ? (
-                <Loader2 aria-hidden="true" className="animate-spin" />
-              ) : (
-                <Trash2 aria-hidden="true" />
-              )}
-              {isDeleting ? "Deleting…" : "Delete Request"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        requesterEmail={user.email}
+        onDeleted={refetchOverview}
+      />
     </motion.div>
   );
 }

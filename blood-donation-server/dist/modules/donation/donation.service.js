@@ -125,6 +125,29 @@ const deleteDonationRequest = async (id, requesterEmail) => {
     await donationsCollection.deleteOne({ _id: existing._id });
     return existing;
 };
+const updateDonationRequest = async (id, requesterEmail, payload) => {
+    const existing = await donationsCollection.findOne({
+        _id: new ObjectId(id),
+    });
+    if (!existing) {
+        throw Object.assign(new Error("Donation request not found"), {
+            statusCode: 404,
+        });
+    }
+    if (existing.requesterEmail !== requesterEmail) {
+        throw Object.assign(new Error("You can only edit your own donation requests"), { statusCode: 403 });
+    }
+    if (existing.status === "done" || existing.status === "canceled") {
+        throw Object.assign(new Error("Completed or canceled requests cannot be edited"), { statusCode: 409 });
+    }
+    const updated = await donationsCollection.findOneAndUpdate({ _id: existing._id }, { $set: { ...payload, updatedAt: new Date() } }, { returnDocument: "after" });
+    if (!updated) {
+        throw Object.assign(new Error("Donation request not found"), {
+            statusCode: 404,
+        });
+    }
+    return updated;
+};
 export const DonationService = {
     getAllDonations,
     createDonationRequest,
@@ -132,4 +155,5 @@ export const DonationService = {
     getDonationById,
     assignDonor,
     deleteDonationRequest,
+    updateDonationRequest,
 };

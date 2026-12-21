@@ -251,6 +251,90 @@ const deleteDonationRequest = async (
   }
 };
 
+const EDITABLE_FIELDS = [
+  "recipientName",
+  "recipientDistrict",
+  "recipientUpazila",
+  "hospitalName",
+  "fullAddress",
+  "bloodGroup",
+  "donationDate",
+  "donationTime",
+  "requestMessage",
+] as const;
+
+const updateDonationRequest = async (
+  req: Request<
+    { id: string },
+    {},
+    Partial<CreateBloodRequestPayload> & { requesterEmail?: string }
+  >,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const requesterEmail = req.body?.requesterEmail?.trim() ?? "";
+
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid donation request id",
+      });
+      return;
+    }
+
+    if (!requesterEmail) {
+      res.status(400).json({
+        success: false,
+        message: "requesterEmail is required",
+      });
+      return;
+    }
+
+    const payload: Record<string, string> = {};
+    for (const field of EDITABLE_FIELDS) {
+      const value = req.body?.[field];
+      if (typeof value === "string" && value.trim() !== "") {
+        payload[field] = value.trim();
+      }
+    }
+
+    if (Object.keys(payload).length === 0) {
+      res.status(400).json({
+        success: false,
+        message: "No valid fields provided for update",
+      });
+      return;
+    }
+
+    if (
+      payload.bloodGroup !== undefined &&
+      !(BLOOD_GROUPS as readonly string[]).includes(payload.bloodGroup)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid blood group",
+      });
+      return;
+    }
+
+    const updated = await DonationService.updateDonationRequest(
+      id,
+      requesterEmail,
+      payload,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Donation request updated successfully",
+      data: updated,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const DonationController = {
   getAllDonations,
   createDonationRequest,
@@ -258,4 +342,5 @@ export const DonationController = {
   getDonationById,
   assignDonation,
   deleteDonationRequest,
+  updateDonationRequest,
 };

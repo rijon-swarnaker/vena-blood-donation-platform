@@ -6,5 +6,6 @@ router.get('/my-requests', DonationController.getMyDonationRequests);
 router.get('/:id', DonationController.getDonationById);
 router.patch('/:id/assign', DonationController.assignDonation);
 router.delete('/:id', DonationController.deleteDonationRequest);
+router.patch('/:id', DonationController.updateDonationRequest);
 router.post('/', DonationController.createDonationRequest);
 export const DonationRoutes = router;

@@ -22,6 +22,9 @@ import {
 } from "../../../../../types/blood-request";
 import { useSession } from "@/lib/auth-client";
 import { buttonVariants } from "@/components/ui/button";
+import { DonationRequestActions } from "@/app/(dashboard)/dashboard/_components/DonationRequestActions";
+import { DeleteDonationRequestDialog } from "@/app/(dashboard)/dashboard/_components/DeleteDonationRequestDialog";
+import { EditDonationRequestDialog } from "@/app/(dashboard)/dashboard/_components/EditDonationRequestDialog";
 import {
   Pagination,
   PaginationContent,
@@ -121,6 +124,8 @@ export function MyDonationRequests() {
   const [page, setPage] = React.useState(1);
   const [perPage, setPerPage] = React.useState(5);
   const [reloadNonce, setReloadNonce] = React.useState(0);
+  const [editTarget, setEditTarget] = React.useState<BloodRequest | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<BloodRequest | null>(null);
 
   const [requests, setRequests] = React.useState<BloodRequest[]>([]);
   const [counts, setCounts] = React.useState<StatusCounts>({
@@ -188,6 +193,12 @@ export function MyDonationRequests() {
 
     return () => controller.abort();
   }, [requesterEmail, activeStatus, page, perPage, reloadNonce]);
+
+  const refetchList = () => {
+    setIsLoading(true);
+    setError(null);
+    setReloadNonce((nonce) => nonce + 1);
+  };
 
   const listState = isLoading ? "loading" : total === 0 ? "empty" : "live";
   const showingFrom = total === 0 ? 0 : (page - 1) * perPage + 1;
@@ -320,7 +331,7 @@ export function MyDonationRequests() {
 
         {/* Table */}
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[780px] border-collapse text-left">
+          <table className="w-full min-w-[960px] border-collapse text-left">
             <thead>
               <tr className="bg-slate-100 dark:bg-slate-800/60">
                 {[
@@ -331,11 +342,12 @@ export function MyDonationRequests() {
                   "Blood Group",
                   "Status",
                   "Donor Information",
+                  "Action",
                 ].map((heading) => (
                   <th
                     key={heading}
                     scope="col"
-                    className="px-4 py-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase first:pl-5 last:pr-5"
+                    className="px-4 py-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase first:pl-5 last:pr-5 last:text-right"
                   >
                     {heading}
                   </th>
@@ -346,7 +358,7 @@ export function MyDonationRequests() {
               {isLoading ? (
                 Array.from({ length: perPage }).map((_, rowIndex) => (
                   <tr key={`skeleton-${rowIndex}`} aria-hidden="true">
-                    {Array.from({ length: 7 }).map((__, cellIndex) => (
+                    {Array.from({ length: 8 }).map((__, cellIndex) => (
                       <td key={cellIndex} className="px-4 py-4 first:pl-5 last:pr-5">
                         <div className="h-4 animate-pulse rounded bg-muted" />
                       </td>
@@ -355,7 +367,7 @@ export function MyDonationRequests() {
                 ))
               ) : error ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-14">
+                  <td colSpan={8} className="px-5 py-14">
                     <div className="flex flex-col items-center gap-3 text-center">
                       <CircleAlert
                         aria-hidden="true"
@@ -383,7 +395,7 @@ export function MyDonationRequests() {
                 </tr>
               ) : requests.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-14">
+                  <td colSpan={8} className="px-5 py-14">
                     <div className="flex flex-col items-center gap-3 text-center">
                       <span className="flex size-14 items-center justify-center rounded-full bg-muted">
                         <Inbox
@@ -479,6 +491,13 @@ export function MyDonationRequests() {
                             Not assigned
                           </span>
                         )}
+                      </td>
+                      <td className="px-4 py-4 pr-5">
+                        <DonationRequestActions
+                          request={request}
+                          onEdit={setEditTarget}
+                          onDelete={setDeleteTarget}
+                        />
                       </td>
                     </motion.tr>
                   );
@@ -605,6 +624,26 @@ export function MyDonationRequests() {
           </p>
         )}
       </motion.section>
+
+      <EditDonationRequestDialog
+        key={editTarget?._id ?? "none"}
+        request={editTarget}
+        open={editTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditTarget(null);
+        }}
+        requesterEmail={requesterEmail}
+        onSaved={refetchList}
+      />
+      <DeleteDonationRequestDialog
+        request={deleteTarget}
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        requesterEmail={requesterEmail}
+        onDeleted={refetchList}
+      />
     </motion.div>
   );
 }
