@@ -10,7 +10,7 @@ import { isUserRole, type UserRole } from "@/components/dashboard/dashboard-nav"
 /**
  * Route-level role gate for dashboard pages. Renders `children` only when
  * the signed-in user's role is in `allowed`; otherwise redirects to the
- * dashboard overview (the shell already handles unauthenticated users).
+ * unauthorized page (the shell already handles unauthenticated users).
  */
 export function RoleGuard({
   allowed,
@@ -29,9 +29,9 @@ export function RoleGuard({
 
   React.useEffect(() => {
     if (!isPending && session?.user && !isAllowed) {
-      router.replace(`/dashboard/${role}`);
+      router.replace("/unauthorized");
     }
-  }, [isPending, session, isAllowed, router, role]);
+  }, [isPending, session, isAllowed, router]);
 
   if (isPending || !session?.user || !isAllowed) {
     return (
