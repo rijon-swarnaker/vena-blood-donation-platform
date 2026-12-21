@@ -250,7 +250,7 @@ export function VolunteerDashboardOverview({
               displayValue={
                 isLoading
                   ? "—"
-                  : `$${formatNumber(Math.round(totalFunding))}`
+                  : `৳${formatNumber(Math.round(totalFunding))}`
               }
               hint="Community funds contributed"
               Icon={HandCoins}

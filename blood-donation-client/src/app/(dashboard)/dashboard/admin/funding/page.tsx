@@ -1,16 +1,10 @@
 import { RoleGuard } from "@/components/dashboard/RoleGuard";
+import { DonorFundingList } from "../../_components/DonorFundingList";
 
 export default function AdminFundingPage() {
   return (
     <RoleGuard allowed={["admin"]}>
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Funding
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Funding content coming soon.
-        </p>
-      </div>
+      <DonorFundingList />
     </RoleGuard>
   );
 }
