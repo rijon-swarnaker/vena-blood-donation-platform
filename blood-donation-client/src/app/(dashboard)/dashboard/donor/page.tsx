@@ -1,16 +1,10 @@
 import { RoleGuard } from "@/components/dashboard/RoleGuard";
+import { DonorDashboardOverview } from "@/app/(dashboard)/dashboard/_components/DonorDashboardOverview";
 
 export default function DonorDashboardPage() {
   return (
     <RoleGuard allowed={["donor"]}>
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Dashboard Overview
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Overview content coming soon.
-        </p>
-      </div>
+      <DonorDashboardOverview />
     </RoleGuard>
   );
 }

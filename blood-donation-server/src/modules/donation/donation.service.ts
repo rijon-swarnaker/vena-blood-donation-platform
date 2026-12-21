@@ -169,10 +169,43 @@ const assignDonor = async (
   return updated;
 };
 
+const deleteDonationRequest = async (
+  id: string,
+  requesterEmail: string,
+): Promise<BloodRequest> => {
+  const existing = await donationsCollection.findOne({
+    _id: new ObjectId(id),
+  });
+
+  if (!existing) {
+    throw Object.assign(new Error("Donation request not found"), {
+      statusCode: 404,
+    });
+  }
+
+  if (existing.requesterEmail !== requesterEmail) {
+    throw Object.assign(
+      new Error("You can only delete your own donation requests"),
+      { statusCode: 403 },
+    );
+  }
+
+  if (existing.status === "done" || existing.status === "canceled") {
+    throw Object.assign(
+      new Error("Completed or canceled requests cannot be deleted"),
+      { statusCode: 409 },
+    );
+  }
+
+  await donationsCollection.deleteOne({ _id: existing._id });
+  return existing;
+};
+
 export const DonationService = {
   getAllDonations,
   createDonationRequest,
   getMyDonationRequests,
   getDonationById,
   assignDonor,
+  deleteDonationRequest,
 };

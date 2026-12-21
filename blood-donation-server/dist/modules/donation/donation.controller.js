@@ -157,10 +157,40 @@ const assignDonation = async (req, res, next) => {
         next(error);
     }
 };
+const deleteDonationRequest = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const requesterEmail = req.body?.requesterEmail?.trim() ?? "";
+        if (!/^[a-f\d]{24}$/i.test(id)) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid donation request id",
+            });
+            return;
+        }
+        if (!requesterEmail) {
+            res.status(400).json({
+                success: false,
+                message: "requesterEmail is required",
+            });
+            return;
+        }
+        await DonationService.deleteDonationRequest(id, requesterEmail);
+        res.status(200).json({
+            success: true,
+            message: "Donation request deleted successfully",
+            data: null,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+};
 export const DonationController = {
     getAllDonations,
     createDonationRequest,
     getMyDonationRequests,
     getDonationById,
     assignDonation,
+    deleteDonationRequest,
 };
