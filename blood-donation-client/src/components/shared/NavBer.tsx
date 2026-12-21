@@ -24,7 +24,6 @@ import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
-  { label: "Find Donors", href: "/search-donors" },
   { label: "Donation Requests", href: "/donation-requests" },
   { label: "Funding", href: "/funding" },
   { label: "About Us", href: "/about" },

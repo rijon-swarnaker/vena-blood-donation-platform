@@ -7,7 +7,6 @@ import {
   Building2,
   Check,
   Clock,
-  HeartPulse,
   Search,
   ShieldCheck,
 } from "lucide-react";
@@ -115,33 +114,14 @@ export default function HeroSectionPage() {
               className="w-full sm:w-auto"
             >
               <Link
-                href="/search-donors"
+                href="/donation-requests"
                 className={cn(
                   buttonVariants({ variant: "default", size: "lg" }),
                   "h-12 w-full rounded-xl px-6 text-base shadow-lg shadow-slate-900/10 dark:shadow-black/40",
                 )}
               >
                 <Search aria-hidden="true" className="size-5" />
-                Find a Blood Donor
-              </Link>
-            </motion.div>
-            <motion.div
-              whileHover={reduceMotion ? undefined : { scale: 1.03 }}
-              whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-              className="w-full sm:w-auto"
-            >
-              <Link
-                href="/register"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  "h-12 w-full rounded-xl bg-card px-6 text-base hover:bg-muted",
-                )}
-              >
-                <HeartPulse
-                  aria-hidden="true"
-                  className="size-5 text-red-600 dark:text-red-400"
-                />
-                Become a Donor
+                Donation Requests
               </Link>
             </motion.div>
           </motion.div>

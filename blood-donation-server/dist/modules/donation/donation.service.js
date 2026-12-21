@@ -217,6 +217,64 @@ const updateDonationStatus = async (id, updaterEmail, status) => {
     }
     return updated;
 };
+const parseRequestDateTime = (request) => new Date(`${request.donationDate}T${request.donationTime}:00`);
+const getPublicDonationRequests = async ({ search, bloodGroup, district, upazila, date, sort, page, limit, }) => {
+    const now = new Date();
+    const todayStart = new Date(now);
+    todayStart.setHours(0, 0, 0, 0);
+    const todayString = todayStart.toISOString().slice(0, 10);
+    const in24Hours = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    const filter = { status: "pending" };
+    if (date) {
+        filter.donationDate = date;
+    }
+    else {
+        // Cheap pre-filter: donationDate is yyyy-mm-dd, so string >= today excludes most past rows.
+        filter.donationDate = { $gte: todayString };
+    }
+    if (bloodGroup)
+        filter.bloodGroup = bloodGroup;
+    if (district)
+        filter.recipientDistrict = district;
+    if (upazila)
+        filter.recipientUpazila = upazila;
+    const trimmedSearch = search.trim();
+    if (trimmedSearch) {
+        const pattern = new RegExp(escapeRegExp(trimmedSearch), "i");
+        filter.$or = [{ recipientName: pattern }, { hospitalName: pattern }];
+    }
+    const matched = await donationsCollection.find(filter).toArray();
+    const upcoming = matched
+        .map((request) => ({ request, at: parseRequestDateTime(request) }))
+        .filter(({ at }) => !Number.isNaN(at.getTime()) && at >= now)
+        .sort((a, b) => sort === "latest" ? b.at.getTime() - a.at.getTime() : a.at.getTime() - b.at.getTime());
+    const total = upcoming.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const pageItems = upcoming.slice((page - 1) * limit, page * limit);
+    const bloodGroupCounts = new Map();
+    for (const { request } of upcoming) {
+        bloodGroupCounts.set(request.bloodGroup, (bloodGroupCounts.get(request.bloodGroup) ?? 0) + 1);
+    }
+    const topBloodGroups = [...bloodGroupCounts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([group]) => group);
+    return {
+        requests: pageItems.map(({ request, at }) => ({
+            ...request,
+            isToday: at <= in24Hours,
+        })),
+        total,
+        page,
+        limit,
+        totalPages,
+        stats: {
+            totalPending: total,
+            totalToday: upcoming.filter(({ at }) => at <= in24Hours).length,
+            topBloodGroups,
+        },
+    };
+};
 const getVolunteerOverview = async () => {
     const [totalDonors, totalRequests, fundingGroups] = await Promise.all([
         UserCollection.countDocuments({ role: "donor" }),
@@ -247,4 +305,5 @@ export const DonationService = {
     getVolunteerOverview,
     // Admin overview uses the same platform totals.
     getAdminOverview: getVolunteerOverview,
+    getPublicDonationRequests,
 };

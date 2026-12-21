@@ -337,6 +337,31 @@ const getAdminOverview = async (req, res, next) => {
         next(error);
     }
 };
+const getPublicDonationRequests = async (req, res, next) => {
+    try {
+        const sort = req.query.sort === "latest" ? "latest" : "soonest";
+        const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
+        const limit = Math.min(50, Math.max(1, Number.parseInt(String(req.query.limit ?? "6"), 10) || 6));
+        const data = await DonationService.getPublicDonationRequests({
+            search: String(req.query.search ?? ""),
+            bloodGroup: String(req.query.bloodGroup ?? ""),
+            district: String(req.query.district ?? ""),
+            upazila: String(req.query.upazila ?? ""),
+            date: String(req.query.date ?? ""),
+            sort,
+            page,
+            limit,
+        });
+        res.status(200).json({
+            success: true,
+            message: "Public donation requests retrieved successfully",
+            data,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+};
 export const DonationController = {
     getAllDonations,
     createDonationRequest,
@@ -349,4 +374,5 @@ export const DonationController = {
     updateDonationStatus,
     getVolunteerOverview,
     getAdminOverview,
+    getPublicDonationRequests,
 };
