@@ -20,13 +20,16 @@ export type TUser = {
   district: string;
   upazila: string;
   termsAccepted: boolean;
+  status: "active" | "blocked";
   role: "donor" | "admin" | "volunteer";
 };
+
+export type UserStatus = "active" | "blocked";
 
 // User update type
 export type TUserUpdate = Partial<
   Pick<
     TUser,
-    "name" | "image" | "bloodGroup" | "district" | "upazila"
+    "name" | "image" | "bloodGroup" | "district" | "upazila" | "role" | "status"
   >
 >;

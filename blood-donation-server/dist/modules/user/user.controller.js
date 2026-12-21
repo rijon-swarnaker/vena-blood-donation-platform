@@ -34,7 +34,23 @@ const getUserByEmail = async (req, res, next) => {
 const updateUser = async (req, res, next) => {
     try {
         const { email } = req.params;
-        const { name, image, bloodGroup, district, upazila } = req.body;
+        const { name, image, bloodGroup, district, upazila, role, status } = req.body;
+        if (role !== undefined &&
+            !["donor", "volunteer", "admin"].includes(role)) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid role",
+            });
+            return;
+        }
+        if (status !== undefined &&
+            !["active", "blocked"].includes(status)) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid status",
+            });
+            return;
+        }
         const payload = {};
         if (name !== undefined)
             payload.name = name;
@@ -46,6 +62,10 @@ const updateUser = async (req, res, next) => {
             payload.district = district;
         if (upazila !== undefined)
             payload.upazila = upazila;
+        if (role !== undefined)
+            payload.role = role;
+        if (status !== undefined)
+            payload.status = status;
         if (Object.keys(payload).length === 0) {
             res.status(400).json({
                 success: false,
@@ -71,8 +91,32 @@ const updateUser = async (req, res, next) => {
         next(error);
     }
 };
+const getAllUsersList = async (req, res, next) => {
+    try {
+        const rawStatus = String(req.query.status ?? "all");
+        const status = rawStatus === "active" || rawStatus === "blocked" ? rawStatus : "all";
+        const search = String(req.query.search ?? "");
+        const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
+        const limit = Math.min(50, Math.max(1, Number.parseInt(String(req.query.limit ?? "5"), 10) || 5));
+        const data = await UserService.getAllUsersList({
+            status,
+            search,
+            page,
+            limit,
+        });
+        res.status(200).json({
+            success: true,
+            message: "Users retrieved successfully",
+            data,
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+};
 export const UserController = {
     getAllUsers,
     getUserByEmail,
     updateUser,
+    getAllUsersList,
 };

@@ -34,6 +34,8 @@ export type TUserUpdate = Partial<
     | "bloodGroup"
     | "district"
     | "upazila"
+    | "role"
+    | "status"
   >
 >;
 
