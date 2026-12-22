@@ -9,5 +9,7 @@ const env = {
     FRONTEND_URL: process.env.FRONTEND_URL,
     // Base URL of the auth server (Next app) hosting /.well-known JWKS at /api/auth/jwks.
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    GEMINI_AI_MODEL: process.env.GEMINI_AI_MODEL,
 };
 export default env;

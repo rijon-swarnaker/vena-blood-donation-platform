@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { RootShell } from "@/components/shared/RootShell";
 import NavBerPage from "@/components/shared/NavBer";
 import FooterPage from "@/components/shared/Footer";
+import VenaBloodNetworkChatbot from "@/components/Chatbot/VenaBloodNetworkChatbot";
 
 export const metadata: Metadata = {
   title: "Vena Donor Network",
@@ -21,6 +22,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     <RootShell>
       <NavBerPage />
       <main className="w-full flex-1">{children}</main>
+      <VenaBloodNetworkChatbot/>
       <FooterPage />
     </RootShell>
   );

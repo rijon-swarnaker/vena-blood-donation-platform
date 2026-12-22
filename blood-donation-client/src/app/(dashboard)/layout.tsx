@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { RootShell } from "@/components/shared/RootShell";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import VenaBloodNetworkChatbot from "@/components/Chatbot/VenaBloodNetworkChatbot";
 
 export const metadata: Metadata = {
   title: "Dashboard | Vena Donor Network",
@@ -19,6 +20,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <RootShell>
       <DashboardShell>{children}</DashboardShell>
+      <VenaBloodNetworkChatbot/>
     </RootShell>
   );
 }

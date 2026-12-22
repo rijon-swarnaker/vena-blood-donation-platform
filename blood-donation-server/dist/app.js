@@ -4,11 +4,11 @@ import router from "./routes/index.js";
 import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 import { FundController } from "./modules/fund/fund.controller.js";
 const app = express();
-app.use(cors());
-app.post("/api/v1/funds/webhook", express.raw({ type: "application/json" }), (req, res, next) => {
+app.post("/api/v1/webhook", express.raw({ type: "application/json" }), (req, res, next) => {
     console.log("Stripe webhook received!");
     next();
 }, FundController.handleStripeWebhook);
+app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use("/api/v1", router);
