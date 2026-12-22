@@ -37,6 +37,7 @@ import {
 import { getInitials } from "@/components/shared/UserMenu";
 import { buildPageNumbers } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
+import GiveAFundButtonPage from "./GiveAFundButton";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
@@ -209,14 +210,7 @@ export function DonorFundingList() {
           </p>
         </div>
         {/* Online giving flow is intentionally not implemented yet. */}
-        <Button
-          type="button"
-          title="Online giving coming soon"
-          className="h-11 rounded-full bg-[#081A30] px-5 text-white hover:bg-[#B80C30] dark:bg-[#B80C30] dark:hover:bg-red-500"
-        >
-          <Plus aria-hidden="true" />
-          Give a fund
-        </Button>
+        <GiveAFundButtonPage/>
       </motion.div>
 
       {/* Total raised banner */}
