@@ -1,8 +1,9 @@
 
 import app from "./app.js";
 import { connectToMongoDB } from "./config/db.js";
+import env from "./config/env.js";
 
-const PORT = 5000;
+const PORT = env.PORT || 5000;
 
 const startServer = async () => {
   try {
