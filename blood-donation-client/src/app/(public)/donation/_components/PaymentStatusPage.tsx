@@ -6,16 +6,26 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/lib/auth-client";
 
 interface PaymentStatusPageProps {
   variant: "success" | "cancel";
   sessionId?: string;
 }
 
+
+
 /** Shared layout for Stripe payment return pages (success / cancel). */
 export function PaymentStatusPage({ variant, sessionId }: PaymentStatusPageProps) {
   const reduceMotion = useReducedMotion();
   const isSuccess = variant === "success";
+  const { data: session, isPending } = useSession();
+
+  const userRole = session?.user?.role;
+
+  const fundingHref = userRole
+    ? `/dashboard/${userRole.toLowerCase()}/funding`
+    : "/dashboard/donor/funding";
 
   return (
     <section className="mx-auto flex w-full max-w-7xl flex-1 items-center justify-center px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
@@ -118,7 +128,7 @@ export function PaymentStatusPage({ variant, sessionId }: PaymentStatusPageProps
 
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
-              href="/dashboard/donor/funding"
+              href={fundingHref}
               className={cn(
                 buttonVariants({ size: "lg" }),
                 "h-11 rounded-xl px-6",
