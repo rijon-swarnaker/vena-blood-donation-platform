@@ -140,11 +140,11 @@ function RequestCard({
       initial={reduceMotion ? false : { opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: reduceMotion ? 0 : index * 0.06, ease: "easeOut" }}
-      className="flex flex-col rounded-3xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
+      className="flex flex-col rounded-3xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-red-600 text-base font-bold text-white shadow-sm">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-red-600 text-sm font-bold text-white shadow-sm sm:size-12 sm:text-base">
             {request.bloodGroup}
           </span>
           <div className="min-w-0">
@@ -167,10 +167,10 @@ function RequestCard({
                 {timingLabel}
               </p>
             )}
-            <h3 className="mt-0.5 truncate text-lg font-bold tracking-tight text-foreground">
+            <h3 className="mt-0.5 text-lg font-bold tracking-tight break-words text-foreground">
               {request.recipientName}
             </h3>
-            <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm break-words text-muted-foreground">
               <Hospital aria-hidden="true" className="size-3.5 shrink-0" />
               {request.hospitalName}
             </p>
@@ -225,7 +225,7 @@ function RequestCard({
               variant: request.isToday ? "default" : "outline",
               size: "lg",
             }),
-            "h-10 rounded-xl px-4",
+            "h-10 w-full justify-center rounded-xl px-4 sm:w-auto",
             request.isToday &&
               "bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200",
           )}
@@ -440,7 +440,7 @@ export function PublicDonationRequests() {
             className="mt-8 grid gap-3 sm:grid-cols-3"
           >
             <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-5 py-4 ring-1 ring-white/10 backdrop-blur">
-              <div>
+              <div className="min-w-0">
                 <dt className="text-xs font-medium tracking-wide text-slate-300 uppercase">
                   Total Pending Requests
                 </dt>
@@ -453,7 +453,7 @@ export function PublicDonationRequests() {
               </span>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-5 py-4 ring-1 ring-white/10 backdrop-blur">
-              <div>
+              <div className="min-w-0">
                 <dt className="text-xs font-medium tracking-wide text-slate-300 uppercase">
                   Requests Needed Today
                 </dt>
@@ -608,7 +608,7 @@ export function PublicDonationRequests() {
               ))}
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Button
                 type="button"
                 variant="outline"

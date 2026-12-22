@@ -353,12 +353,12 @@ export function DonationDetails({ id }: { id: string }) {
             variants={fadeUpVariants}
             className="mt-6 flex flex-wrap items-center justify-between gap-5"
           >
-            <div className="flex min-w-0 items-center gap-4">
-              <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-red-600 shadow-lg shadow-red-900/40">
-                <span className="text-2xl leading-none font-bold">
+            <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+              <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-red-600 shadow-lg shadow-red-900/40 sm:size-16">
+                <span className="text-lg leading-none font-bold sm:text-2xl">
                   {request.bloodGroup}
                 </span>
-                <span className="mt-1 text-[10px] font-semibold tracking-widest text-red-100 uppercase">
+                <span className="mt-1 text-[9px] font-semibold tracking-widest text-red-100 uppercase sm:text-[10px]">
                   Blood
                 </span>
               </span>
@@ -375,35 +375,35 @@ export function DonationDetails({ id }: { id: string }) {
                   })}
                   {badge.label}
                 </span>
-                <h1 className="mt-2 truncate text-3xl font-bold tracking-tight sm:text-4xl">
+                <h1 className="mt-2 text-2xl font-bold tracking-tight break-words sm:text-4xl">
                   {request.recipientName}
                 </h1>
               </div>
             </div>
 
-            <div className="flex items-center divide-x divide-white/15 rounded-2xl bg-white/10 ring-1 ring-white/15 backdrop-blur">
-              <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                <span className="flex size-9 items-center justify-center rounded-full bg-red-600/90">
-                  <CalendarDays aria-hidden="true" className="size-4.5" />
+            <div className="grid w-full grid-cols-2 divide-x divide-white/15 rounded-2xl bg-white/10 ring-1 ring-white/15 backdrop-blur sm:flex sm:w-auto">
+              <div className="flex min-w-0 items-center gap-2.5 px-3 py-3 sm:gap-3 sm:px-5">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-red-600/90 sm:size-9">
+                  <CalendarDays aria-hidden="true" className="size-4 sm:size-4.5" />
                 </span>
-                <span>
-                  <span className="block text-[11px] font-medium tracking-wide text-slate-300 uppercase">
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-medium tracking-wide text-slate-300 uppercase sm:text-[11px]">
                     Required Date
                   </span>
-                  <span className="block text-sm font-semibold whitespace-nowrap">
+                  <span className="block text-sm font-semibold break-words">
                     {formattedDate}
                   </span>
                 </span>
               </div>
-              <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                <span className="flex size-9 items-center justify-center rounded-full bg-red-600/90">
-                  <Clock3 aria-hidden="true" className="size-4.5" />
+              <div className="flex min-w-0 items-center gap-2.5 px-3 py-3 sm:gap-3 sm:px-5">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-red-600/90 sm:size-9">
+                  <Clock3 aria-hidden="true" className="size-4 sm:size-4.5" />
                 </span>
-                <span>
-                  <span className="block text-[11px] font-medium tracking-wide text-slate-300 uppercase">
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-medium tracking-wide text-slate-300 uppercase sm:text-[11px]">
                     Required Time
                   </span>
-                  <span className="block text-sm font-semibold whitespace-nowrap tabular-nums">
+                  <span className="block text-sm font-semibold break-words tabular-nums">
                     {formattedTime}
                   </span>
                 </span>
