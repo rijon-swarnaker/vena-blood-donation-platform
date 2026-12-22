@@ -1,11 +1,18 @@
-import React from 'react';
+import type { Metadata } from "next";
 
-const DonationPaymentSuccessPage = () => {
-    return (
-        <div>
-            Donation Payment Success Page
-        </div>
-    );
+import { PaymentStatusPage } from "@/app/(public)/donation/_components/PaymentStatusPage";
+
+export const metadata: Metadata = {
+  title: "Payment Successful | Vena Donor Network",
+  description: "Thank you — your community funding contribution was received.",
 };
 
-export default DonationPaymentSuccessPage;
+export default async function DonationPaymentSuccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ session_id?: string; sessionId?: string }>;
+}) {
+  const { session_id, sessionId } = await searchParams;
+
+  return <PaymentStatusPage variant="success" sessionId={session_id ?? sessionId} />;
+}
