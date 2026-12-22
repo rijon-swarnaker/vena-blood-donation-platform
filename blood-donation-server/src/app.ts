@@ -6,10 +6,10 @@ import { FundController } from "./modules/fund/fund.controller.js";
 
 
 const app: Application = express();
-app.use(cors());
+
 
 app.post(
-  "/api/v1/funds/webhook",
+  "/api/v1/webhook",
   express.raw({ type: "application/json" }),
   (req, res, next) => {
     console.log("Stripe webhook received!");
@@ -18,7 +18,7 @@ app.post(
   FundController.handleStripeWebhook
 );
 
-
+app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

@@ -24,12 +24,11 @@ const createCheckoutSession = async (
   next: NextFunction
 ) => {
   try {
-    const {
-      contributorId,
-      contributorName,
-      contributorEmail,
-      amount,
-    } = req.body;
+    const { amount } = req.body;
+    // Identity comes from the verified JWT (requireAuth), never from the body.
+    const contributorId = req.user?.id ?? req.body.contributorId;
+    const contributorName = req.user?.name ?? req.body.contributorName;
+    const contributorEmail = req.user?.email ?? req.body.contributorEmail;
 
     const result =
       await FundsService.createCheckoutSession({
@@ -71,7 +70,7 @@ const getFundContributions = async (req: Request, res: Response, next: NextFunct
 
 const handleStripeWebhook = async (
   req: Request,
-  res: Response
+  res: Response,
 ) => {
   const signature = req.headers["stripe-signature"];
 

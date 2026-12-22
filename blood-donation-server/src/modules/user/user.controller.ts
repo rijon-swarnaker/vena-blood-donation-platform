@@ -21,6 +21,14 @@ const getUserByEmail = async (
   try {
     const { email } = req.params;
 
+    if (req.user?.role !== "admin" && req.user?.email !== email) {
+      res.status(403).json({
+        success: false,
+        message: "You do not have permission to access this resource",
+      });
+      return;
+    }
+
     const user = await UserService.getUserByEmail(email);
 
     if (!user) {
@@ -47,6 +55,14 @@ const updateUser = async (
 ): Promise<void> => {
   try {
     const { email } = req.params;
+
+    if (req.user?.role !== "admin" && req.user?.email !== email) {
+      res.status(403).json({
+        success: false,
+        message: "You do not have permission to update this user",
+      });
+      return;
+    }
 
     const { name, image, bloodGroup, district, upazila, role, status } = req.body;
 

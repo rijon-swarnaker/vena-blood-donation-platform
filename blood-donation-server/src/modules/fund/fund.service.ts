@@ -90,6 +90,8 @@ const createCheckoutSession = async (payload: CreateDonationPayload) => {
     updatedAt: now,
   });
 
+  const frontendUrl = (env.FRONTEND_URL ?? "").replace(/\/+$/, "");
+
   // Create Stripe Checkout Session
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
@@ -119,10 +121,10 @@ const createCheckoutSession = async (payload: CreateDonationPayload) => {
     },
 
     success_url:
-      `${env.FRONTEND_URL}/donation/success` +
+      `${frontendUrl}/donation/success` +
       `?session_id={CHECKOUT_SESSION_ID}`,
 
-    cancel_url: `${env.FRONTEND_URL}/donation/cancel`,
+    cancel_url: `${frontendUrl}/donation/cancel`,
   });
 
   // Save Checkout Session ID

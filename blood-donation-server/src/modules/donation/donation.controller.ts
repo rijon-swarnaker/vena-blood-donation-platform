@@ -69,10 +69,11 @@ const createDonationRequest = async (
       return;
     }
 
+    // Identity comes from the verified JWT (requireAuth), never from the body.
     const payload: CreateBloodRequestPayload = {
-      requesterId: (body.requesterId as string).trim(),
-      requesterName: (body.requesterName as string).trim(),
-      requesterEmail: (body.requesterEmail as string).trim(),
+      requesterId: req.user?.id ?? "",
+      requesterName: req.user?.name ?? "",
+      requesterEmail: req.user?.email ?? "",
       recipientName: (body.recipientName as string).trim(),
       recipientDistrict: (body.recipientDistrict as string).trim(),
       recipientUpazila: (body.recipientUpazila as string).trim(),
@@ -102,11 +103,11 @@ const getMyDonationRequests = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const requesterEmail = String(req.query.requesterEmail ?? "").trim();
+    const requesterEmail = req.user?.email ?? "";
     if (!requesterEmail) {
-      res.status(400).json({
+      res.status(401).json({
         success: false,
-        message: "requesterEmail query parameter is required",
+        message: "Authentication required",
       });
       return;
     }
@@ -184,7 +185,7 @@ const assignDonation = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const donorEmail = req.body?.donorEmail?.trim() ?? "";
+    const donorEmail = req.user?.email ?? "";
 
     if (!/^[a-f\d]{24}$/i.test(id)) {
       res.status(400).json({
@@ -221,7 +222,7 @@ const deleteDonationRequest = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const requesterEmail = req.body?.requesterEmail?.trim() ?? "";
+    const requesterEmail = req.user?.email ?? "";
 
     if (!/^[a-f\d]{24}$/i.test(id)) {
       res.status(400).json({
@@ -232,9 +233,9 @@ const deleteDonationRequest = async (
     }
 
     if (!requesterEmail) {
-      res.status(400).json({
+      res.status(401).json({
         success: false,
-        message: "requesterEmail is required",
+        message: "Authentication required",
       });
       return;
     }
@@ -274,7 +275,7 @@ const updateDonationRequest = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const requesterEmail = req.body?.requesterEmail?.trim() ?? "";
+    const requesterEmail = req.user?.email ?? "";
 
     if (!/^[a-f\d]{24}$/i.test(id)) {
       res.status(400).json({
@@ -285,9 +286,9 @@ const updateDonationRequest = async (
     }
 
     if (!requesterEmail) {
-      res.status(400).json({
+      res.status(401).json({
         success: false,
-        message: "requesterEmail is required",
+        message: "Authentication required",
       });
       return;
     }
@@ -383,7 +384,7 @@ const updateDonationStatus = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const updaterEmail = req.body?.updaterEmail?.trim() ?? "";
+    const updaterEmail = req.user?.email ?? "";
     const status = req.body?.status ?? "";
 
     if (!/^[a-f\d]{24}$/i.test(id)) {
@@ -395,9 +396,9 @@ const updateDonationStatus = async (
     }
 
     if (!updaterEmail) {
-      res.status(400).json({
+      res.status(401).json({
         success: false,
-        message: "updaterEmail is required",
+        message: "Authentication required",
       });
       return;
     }

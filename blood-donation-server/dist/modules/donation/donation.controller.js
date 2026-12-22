@@ -47,10 +47,11 @@ const createDonationRequest = async (req, res, next) => {
             });
             return;
         }
+        // Identity comes from the verified JWT (requireAuth), never from the body.
         const payload = {
-            requesterId: body.requesterId.trim(),
-            requesterName: body.requesterName.trim(),
-            requesterEmail: body.requesterEmail.trim(),
+            requesterId: req.user?.id ?? "",
+            requesterName: req.user?.name ?? "",
+            requesterEmail: req.user?.email ?? "",
             recipientName: body.recipientName.trim(),
             recipientDistrict: body.recipientDistrict.trim(),
             recipientUpazila: body.recipientUpazila.trim(),
@@ -74,11 +75,11 @@ const createDonationRequest = async (req, res, next) => {
 };
 const getMyDonationRequests = async (req, res, next) => {
     try {
-        const requesterEmail = String(req.query.requesterEmail ?? "").trim();
+        const requesterEmail = req.user?.email ?? "";
         if (!requesterEmail) {
-            res.status(400).json({
+            res.status(401).json({
                 success: false,
-                message: "requesterEmail query parameter is required",
+                message: "Authentication required",
             });
             return;
         }
@@ -131,7 +132,7 @@ const getDonationById = async (req, res, next) => {
 const assignDonation = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const donorEmail = req.body?.donorEmail?.trim() ?? "";
+        const donorEmail = req.user?.email ?? "";
         if (!/^[a-f\d]{24}$/i.test(id)) {
             res.status(400).json({
                 success: false,
@@ -160,7 +161,7 @@ const assignDonation = async (req, res, next) => {
 const deleteDonationRequest = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const requesterEmail = req.body?.requesterEmail?.trim() ?? "";
+        const requesterEmail = req.user?.email ?? "";
         if (!/^[a-f\d]{24}$/i.test(id)) {
             res.status(400).json({
                 success: false,
@@ -169,9 +170,9 @@ const deleteDonationRequest = async (req, res, next) => {
             return;
         }
         if (!requesterEmail) {
-            res.status(400).json({
+            res.status(401).json({
                 success: false,
-                message: "requesterEmail is required",
+                message: "Authentication required",
             });
             return;
         }
@@ -200,7 +201,7 @@ const EDITABLE_FIELDS = [
 const updateDonationRequest = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const requesterEmail = req.body?.requesterEmail?.trim() ?? "";
+        const requesterEmail = req.user?.email ?? "";
         if (!/^[a-f\d]{24}$/i.test(id)) {
             res.status(400).json({
                 success: false,
@@ -209,9 +210,9 @@ const updateDonationRequest = async (req, res, next) => {
             return;
         }
         if (!requesterEmail) {
-            res.status(400).json({
+            res.status(401).json({
                 success: false,
-                message: "requesterEmail is required",
+                message: "Authentication required",
             });
             return;
         }
@@ -277,7 +278,7 @@ const getAllDonationRequests = async (req, res, next) => {
 const updateDonationStatus = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const updaterEmail = req.body?.updaterEmail?.trim() ?? "";
+        const updaterEmail = req.user?.email ?? "";
         const status = req.body?.status ?? "";
         if (!/^[a-f\d]{24}$/i.test(id)) {
             res.status(400).json({
@@ -287,9 +288,9 @@ const updateDonationStatus = async (req, res, next) => {
             return;
         }
         if (!updaterEmail) {
-            res.status(400).json({
+            res.status(401).json({
                 success: false,
-                message: "updaterEmail is required",
+                message: "Authentication required",
             });
             return;
         }
