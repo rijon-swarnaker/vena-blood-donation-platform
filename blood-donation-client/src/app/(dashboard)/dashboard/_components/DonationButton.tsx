@@ -6,6 +6,9 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+// Import your existing API utility
+import { apiFetch, ApiError } from "@/lib/api";
+
 interface DonationUser {
   id: string;
   name: string;
@@ -14,6 +17,15 @@ interface DonationUser {
 
 interface DonationButtonProps {
   user: DonationUser;
+}
+
+interface CheckoutResponse {
+  success: boolean;
+  message: string;
+  data: {
+    checkoutUrl: string;
+    sessionId: string;
+  };
 }
 
 const DonationButton = ({ user }: DonationButtonProps) => {
@@ -26,53 +38,61 @@ const DonationButton = ({ user }: DonationButtonProps) => {
       setLoading(true);
       setError("");
 
+      // Validate donation amount
       const donationAmount = Number(amount);
 
       if (
         !Number.isInteger(donationAmount) ||
         donationAmount < 1
       ) {
-        setError("Please enter a valid donation amount.");
-        return;
+        throw new Error("Please enter a valid donation amount.");
       }
 
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/v1/funds/create-checkout-session`,
+      // Create Stripe Checkout Session using apiFetch
+      const result = await apiFetch<CheckoutResponse>(
+        "/api/v1/funds/create-checkout-session",
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
+          auth: true,
+          body: {
             contributorId: user.id,
             contributorName: user.name,
             contributorEmail: user.email,
             amount: donationAmount,
-          }),
+          },
         }
       );
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.message || "Failed to create checkout session."
-        );
-      }
-
+      // Check checkout URL
       const checkoutUrl = result.data?.checkoutUrl;
 
       if (!checkoutUrl) {
         throw new Error("Stripe checkout URL not found.");
       }
 
-      window.location.assign(checkoutUrl);
+      // Validate Stripe checkout URL
+      const url = new URL(checkoutUrl);
+
+      if (url.protocol !== "https:") {
+        throw new Error("Invalid Stripe checkout URL.");
+      }
+
+      // Redirect to Stripe Checkout
+      window.location.assign(url.toString());
+
     } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong."
-      );
+      console.error("Donation Error:", error);
+
+      if (error instanceof ApiError) {
+        setError(error.message);
+      } else {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Something went wrong."
+        );
+      }
+
     } finally {
       setLoading(false);
     }
@@ -80,17 +100,21 @@ const DonationButton = ({ user }: DonationButtonProps) => {
 
   return (
     <div className="space-y-5">
-      {/* Logged-in User Information */}
+
+      {/* Donor Information */}
       <div className="rounded-xl border bg-muted/40 p-4">
+
         <p className="mb-3 text-sm font-medium text-muted-foreground">
           Donor Information
         </p>
 
         <div className="space-y-2">
+
           <div className="flex justify-between gap-3">
             <span className="text-sm text-muted-foreground">
               Name
             </span>
+
             <span className="text-sm font-medium">
               {user.name}
             </span>
@@ -100,15 +124,18 @@ const DonationButton = ({ user }: DonationButtonProps) => {
             <span className="text-sm text-muted-foreground">
               Email
             </span>
+
             <span className="break-all text-sm font-medium">
               {user.email}
             </span>
           </div>
+
         </div>
       </div>
 
       {/* Donation Amount */}
       <div className="space-y-2">
+
         <label
           htmlFor="donation-amount"
           className="text-sm font-medium"
@@ -127,7 +154,9 @@ const DonationButton = ({ user }: DonationButtonProps) => {
           disabled={loading}
         />
 
+        {/* Preset Amounts */}
         <div className="flex flex-wrap gap-2">
+
           {[100, 500, 1000, 2000].map((value) => (
             <Button
               key={value}
@@ -140,6 +169,7 @@ const DonationButton = ({ user }: DonationButtonProps) => {
               ৳{value}
             </Button>
           ))}
+
         </div>
       </div>
 
@@ -154,13 +184,19 @@ const DonationButton = ({ user }: DonationButtonProps) => {
       <Button
         type="button"
         onClick={handleDonation}
-        disabled={loading || !amount || Number(amount) < 1}
+        disabled={
+          loading ||
+          !amount ||
+          !Number.isInteger(Number(amount)) ||
+          Number(amount) < 1
+        }
         className="h-11 w-full rounded-full bg-[#081A30] text-white hover:bg-[#B80C30] dark:bg-[#B80C30] dark:hover:bg-red-500"
       >
         {loading
           ? "Redirecting to Stripe..."
           : `Donate ৳${amount || 0}`}
       </Button>
+
     </div>
   );
 };

@@ -44,11 +44,9 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { getInitials } from "@/components/shared/UserMenu";
+import { apiFetch } from "@/lib/api";
 import { buildPageNumbers } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
-
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
 
 type Role = TUser["role"];
 type StatusFilter = UserStatus | "all";
@@ -190,22 +188,12 @@ export function AllUsersList() {
     });
     if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
 
-    fetch(`${API_BASE_URL}/api/v1/users/all-users?${params}`, {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const payload: unknown = await response.json().catch(() => null);
-        if (!response.ok) {
-          const message =
-            payload &&
-            typeof payload === "object" &&
-            "message" in payload &&
-            typeof payload.message === "string"
-              ? payload.message
-              : "Failed to load users.";
-          throw new Error(message);
-        }
-        const data = (payload as { data?: AllUsersResponse }).data;
+    apiFetch<{ data?: AllUsersResponse }>(
+      `/api/v1/users/all-users?${params}`,
+      { signal: controller.signal },
+    )
+      .then((payload) => {
+        const data = payload.data;
         if (!data) throw new Error("Failed to load users.");
         setUsers(data.users ?? []);
         setCounts(
@@ -243,26 +231,10 @@ export function AllUsersList() {
     if (updatingKey) return;
     setUpdatingKey(key);
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/v1/users/${encodeURIComponent(targetUser.email)}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        },
-      );
-      const data: unknown = await response.json().catch(() => null);
-      const message =
-        data &&
-        typeof data === "object" &&
-        "message" in data &&
-        typeof data.message === "string"
-          ? data.message
-          : undefined;
-
-      if (!response.ok) {
-        throw new Error(message ?? "Failed to update user.");
-      }
+      await apiFetch(`/api/v1/users/${encodeURIComponent(targetUser.email)}`, {
+        method: "PATCH",
+        body: payload,
+      });
 
       toast.success(successMessage);
       refetchList();

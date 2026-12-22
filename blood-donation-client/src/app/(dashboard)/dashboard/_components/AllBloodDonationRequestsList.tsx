@@ -28,6 +28,7 @@ import {
   type BloodRequestStatus,
 } from "../../../../../types/blood-request";
 import { useSession } from "@/lib/auth-client";
+import { apiFetch } from "@/lib/api";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -49,9 +50,6 @@ import { buildPageNumbers } from "@/lib/pagination";
 import { DeleteDonationRequestDialog } from "@/app/(dashboard)/dashboard/_components/DeleteDonationRequestDialog";
 import { EditDonationRequestDialog } from "@/app/(dashboard)/dashboard/_components/EditDonationRequestDialog";
 import { cn } from "@/lib/utils";
-
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
 
 type StatusFilter = BloodRequestStatus | "all";
 
@@ -168,22 +166,12 @@ export function AllBloodDonationRequestsList({
     });
     if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
 
-    fetch(`${API_BASE_URL}/api/v1/donations/all-requests?${params}`, {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const payload: unknown = await response.json().catch(() => null);
-        if (!response.ok) {
-          const message =
-            payload &&
-            typeof payload === "object" &&
-            "message" in payload &&
-            typeof payload.message === "string"
-              ? payload.message
-              : "Failed to load donation requests.";
-          throw new Error(message);
-        }
-        const data = (payload as { data?: AllRequestsResponse }).data;
+    apiFetch<{ data?: AllRequestsResponse }>(
+      `/api/v1/donations/all-requests?${params}`,
+      { signal: controller.signal },
+    )
+      .then((payload) => {
+        const data = payload.data;
         if (!data) throw new Error("Failed to load donation requests.");
         setRequests(data.requests ?? []);
         setTotal(data.total ?? 0);
@@ -218,31 +206,18 @@ export function AllBloodDonationRequestsList({
     if (!currentUser || updatingId || nextStatus === request.status) return;
     setUpdatingId(request._id);
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/v1/donations/${encodeURIComponent(request._id)}/status`,
+      const payload = await apiFetch<{ message?: string }>(
+        `/api/v1/donations/${encodeURIComponent(request._id)}/status`,
         {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+          body: {
             updaterEmail: currentUser.email,
             status: nextStatus,
-          }),
+          },
         },
       );
-      const payload: unknown = await response.json().catch(() => null);
-      const message =
-        payload &&
-        typeof payload === "object" &&
-        "message" in payload &&
-        typeof payload.message === "string"
-          ? payload.message
-          : undefined;
 
-      if (!response.ok) {
-        throw new Error(message ?? "Failed to update status.");
-      }
-
-      toast.success(message ?? "Status updated successfully");
+      toast.success(payload.message ?? "Status updated successfully");
       // Update the row in place without a full reload flash.
       setRequests((current) =>
         current.map((item) =>

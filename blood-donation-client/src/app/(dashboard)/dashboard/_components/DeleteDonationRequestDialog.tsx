@@ -14,9 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
+import { apiFetch } from "@/lib/api";
 
 interface DeleteDonationRequestDialogProps {
   request: BloodRequest | null;
@@ -40,28 +38,15 @@ export function DeleteDonationRequestDialog({
     if (!request || isDeleting) return;
     setIsDeleting(true);
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/v1/donations/${encodeURIComponent(request._id)}`,
+      const payload = await apiFetch<{ message?: string }>(
+        `/api/v1/donations/${encodeURIComponent(request._id)}`,
         {
           method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ requesterEmail }),
+          body: { requesterEmail },
         },
       );
-      const payload: unknown = await response.json().catch(() => null);
-      const message =
-        payload &&
-        typeof payload === "object" &&
-        "message" in payload &&
-        typeof payload.message === "string"
-          ? payload.message
-          : undefined;
 
-      if (!response.ok) {
-        throw new Error(message ?? "Failed to delete donation request.");
-      }
-
-      toast.success(message ?? "Donation request deleted successfully");
+      toast.success(payload.message ?? "Donation request deleted successfully");
       onOpenChange(false);
       onDeleted?.();
     } catch (caught) {

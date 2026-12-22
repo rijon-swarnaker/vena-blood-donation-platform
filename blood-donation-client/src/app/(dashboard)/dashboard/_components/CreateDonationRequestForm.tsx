@@ -27,6 +27,7 @@ import {
   type BloodGroup,
 } from "../../../../../types/blood-request";
 import { useSession } from "@/lib/auth-client";
+import { apiFetch } from "@/lib/api";
 import {
   DISTRICTS,
   getDistrictById,
@@ -47,9 +48,6 @@ const DISTRICT_OPTIONS = DISTRICTS.map((district) => ({
   value: district.id,
   label: district.name,
 }));
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
-
 const containerVariants: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } },
@@ -224,10 +222,9 @@ export function CreateDonationRequestForm() {
     const district = getDistrictById(districtId);
     setIsSubmitting(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/donations`, {
+      const payload = await apiFetch<{ message?: string }>("/api/v1/donations", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: {
           requesterId: user.id,
           requesterName: user.name,
           requesterEmail: user.email,
@@ -240,23 +237,10 @@ export function CreateDonationRequestForm() {
           donationDate,
           donationTime,
           requestMessage: requestMessage.trim(),
-        }),
+        },
       });
 
-      const data: unknown = await response.json().catch(() => null);
-      const message =
-        data &&
-        typeof data === "object" &&
-        "message" in data &&
-        typeof data.message === "string"
-          ? data.message
-          : undefined;
-
-      if (!response.ok) {
-        throw new Error(message ?? "Failed to create donation request.");
-      }
-
-      toast.success(message ?? "Donation request created successfully");
+      toast.success(payload.message ?? "Donation request created successfully");
       resetForm();
     } catch (caught) {
       toast.error(

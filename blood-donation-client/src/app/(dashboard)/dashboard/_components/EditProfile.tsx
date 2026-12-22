@@ -14,6 +14,7 @@ import {
 
 import { TUserUpdate } from "../../../../../types/user";
 import { uploadPhotoToImgbb } from "@/lib/imgbb";
+import { apiFetch } from "@/lib/api";
 import {
   DISTRICTS,
   getDistrictById,
@@ -36,37 +37,15 @@ const DISTRICT_OPTIONS = DISTRICTS.map((district) => ({
 }));
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
-
 async function updateUser(
   email: string,
   payload: TUserUpdate,
 ): Promise<{ success: boolean; message?: string }> {
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/users/${encodeURIComponent(email)}`,
-    {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    },
+  const data = await apiFetch<{ message?: string }>(
+    `/api/v1/users/${encodeURIComponent(email)}`,
+    { method: "PATCH", body: payload },
   );
-
-  const data: unknown = await response.json().catch(() => null);
-  const message =
-    data &&
-    typeof data === "object" &&
-    "message" in data &&
-    typeof data.message === "string"
-      ? data.message
-      : undefined;
-
-  if (!response.ok) {
-    throw new Error(message ?? "Profile update failed. Please try again.");
-  }
-  return { success: true, message };
+  return { success: true, message: data.message };
 }
 
 export interface EditableUserProfile {

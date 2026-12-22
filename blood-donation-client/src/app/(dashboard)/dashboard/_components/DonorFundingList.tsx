@@ -35,12 +35,10 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { getInitials } from "@/components/shared/UserMenu";
+import { apiFetch } from "@/lib/api";
 import { buildPageNumbers } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 import GiveAFundButtonPage from "./GiveAFundButton";
-
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
 
 interface FundContributionsResponse {
   contributions: Contribution[];
@@ -139,22 +137,12 @@ export function DonorFundingList() {
       limit: String(perPage),
     });
 
-    fetch(`${API_BASE_URL}/api/v1/funds/contributions?${params}`, {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const payload: unknown = await response.json().catch(() => null);
-        if (!response.ok) {
-          const message =
-            payload &&
-            typeof payload === "object" &&
-            "message" in payload &&
-            typeof payload.message === "string"
-              ? payload.message
-              : "Failed to load contributions.";
-          throw new Error(message);
-        }
-        const data = (payload as { data?: FundContributionsResponse }).data;
+    apiFetch<{ data?: FundContributionsResponse }>(
+      `/api/v1/funds/contributions?${params}`,
+      { signal: controller.signal },
+    )
+      .then((payload) => {
+        const data = payload.data;
         if (!data) throw new Error("Failed to load contributions.");
         setContributions(data.contributions ?? []);
         setTotal(data.total ?? 0);

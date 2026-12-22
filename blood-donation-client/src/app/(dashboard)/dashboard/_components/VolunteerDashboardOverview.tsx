@@ -15,12 +15,10 @@ import {
 } from "lucide-react";
 
 import { useSession } from "@/lib/auth-client";
+import { apiFetch } from "@/lib/api";
 import { UserAvatar } from "@/components/shared/UserMenu";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
 
 interface VolunteerOverviewStats {
   totalDonors: number;
@@ -100,24 +98,12 @@ export function VolunteerDashboardOverview({
   React.useEffect(() => {
     const controller = new AbortController();
 
-    fetch(
-      `${API_BASE_URL}/api/v1/donations/${isAdmin ? "admin" : "volunteer"}-overview`,
-      {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const payload: unknown = await response.json().catch(() => null);
-        if (!response.ok) {
-          const message =
-            payload &&
-            typeof payload === "object" &&
-            "message" in payload &&
-            typeof payload.message === "string"
-              ? payload.message
-              : "Failed to load volunteer overview.";
-          throw new Error(message);
-        }
-        const data = (payload as { data?: VolunteerOverviewStats }).data;
+    apiFetch<{ data?: VolunteerOverviewStats }>(
+      `/api/v1/donations/${isAdmin ? "admin" : "volunteer"}-overview`,
+      { signal: controller.signal },
+    )
+      .then((payload) => {
+        const data = payload.data;
         if (!data) throw new Error("Failed to load volunteer overview.");
         setStats(data);
       })

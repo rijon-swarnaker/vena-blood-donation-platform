@@ -23,6 +23,7 @@ import {
   getDistrictById,
   getUpazilasByDistrictId,
 } from "@/lib/geo-data";
+import { apiFetch } from "@/lib/api";
 import {
   Dialog,
   DialogContent,
@@ -38,8 +39,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { SearchableSelect } from "@/components/shared/SearchableSelect";
 import { cn } from "@/lib/utils";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
 const BLOOD_GROUP_OPTIONS = BLOOD_GROUPS.map((group) => ({
   value: group,
   label: group,
@@ -180,12 +179,11 @@ export function EditDonationRequestDialog({
     const district = getDistrictById(districtId);
     setIsSaving(true);
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/v1/donations/${encodeURIComponent(request._id)}`,
+      const payload = await apiFetch<{ message?: string }>(
+        `/api/v1/donations/${encodeURIComponent(request._id)}`,
         {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+          body: {
             requesterEmail,
             recipientName: recipientName.trim(),
             recipientDistrict: district?.name ?? "",
@@ -196,24 +194,11 @@ export function EditDonationRequestDialog({
             donationDate,
             donationTime,
             requestMessage: requestMessage.trim(),
-          }),
+          },
         },
       );
 
-      const payload: unknown = await response.json().catch(() => null);
-      const message =
-        payload &&
-        typeof payload === "object" &&
-        "message" in payload &&
-        typeof payload.message === "string"
-          ? payload.message
-          : undefined;
-
-      if (!response.ok) {
-        throw new Error(message ?? "Failed to update donation request.");
-      }
-
-      toast.success(message ?? "Donation request updated successfully");
+      toast.success(payload.message ?? "Donation request updated successfully");
       onOpenChange(false);
       onSaved?.();
     } catch (caught) {

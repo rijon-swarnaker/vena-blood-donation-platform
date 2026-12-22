@@ -32,6 +32,7 @@ import {
 import { toast } from "sonner";
 
 import { useSession } from "@/lib/auth-client";
+import { apiFetch, ApiError } from "@/lib/api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   AlertDialog,
@@ -44,9 +45,6 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getInitials } from "@/components/shared/UserMenu";
 import { cn } from "@/lib/utils";
-
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
 
 const STATUS_BADGES: Record<
   BloodRequestStatus,
@@ -164,33 +162,26 @@ export function DonationDetails({ id }: { id: string }) {
 
     const controller = new AbortController();
 
-    fetch(`${API_BASE_URL}/api/v1/donations/${encodeURIComponent(id)}`, {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (response.status === 404 || response.status === 400) {
-          setState({ kind: "not-found" });
-          return;
-        }
-        const payload: unknown = await response.json().catch(() => null);
-        const data =
-          payload && typeof payload === "object" && "data" in payload
-            ? (payload as { data?: BloodRequest }).data
-            : undefined;
-        if (!response.ok || !data) {
-          const message =
-            payload &&
-            typeof payload === "object" &&
-            "message" in payload &&
-            typeof payload.message === "string"
-              ? payload.message
-              : "Failed to load donation request.";
-          throw new Error(message);
+    apiFetch<{ data?: BloodRequest }>(
+      `/api/v1/donations/${encodeURIComponent(id)}`,
+      { signal: controller.signal },
+    )
+      .then((payload) => {
+        const data = payload.data;
+        if (!data) {
+          throw new Error("Failed to load donation request.");
         }
         setState({ kind: "ready", request: data });
       })
       .catch((caught) => {
         if (caught instanceof DOMException && caught.name === "AbortError") return;
+        if(
+          caught instanceof ApiError &&
+          (caught.status === 404 || caught.status === 400)
+        ) {
+          setState({ kind: "not-found" });
+          return;
+        }
         setState({
           kind: "error",
           message:
@@ -292,31 +283,18 @@ export function DonationDetails({ id }: { id: string }) {
     if (!currentUser || isConfirming) return;
     setIsConfirming(true);
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/v1/donations/${encodeURIComponent(request._id)}/assign`,
+      const payload = await apiFetch<{ message?: string }>(
+        `/api/v1/donations/${encodeURIComponent(request._id)}/assign`,
         {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+          body: {
             donorId: currentUser.id,
             donorEmail: currentUser.email,
-          }),
+          },
         },
       );
-      const payload: unknown = await response.json().catch(() => null);
-      const message =
-        payload &&
-        typeof payload === "object" &&
-        "message" in payload &&
-        typeof payload.message === "string"
-          ? payload.message
-          : undefined;
 
-      if (!response.ok) {
-        throw new Error(message ?? "Failed to confirm donation request.");
-      }
-
-      toast.success(message ?? "Donation request confirmed successfully");
+      toast.success(payload.message ?? "Donation request confirmed successfully");
       setConfirmOpen(false);
       setState({ kind: "loading" });
       setReloadNonce((nonce) => nonce + 1);

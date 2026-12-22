@@ -21,6 +21,7 @@ import {
   type BloodRequestStatus,
 } from "../../../../../types/blood-request";
 import { useSession } from "@/lib/auth-client";
+import { apiFetch } from "@/lib/api";
 import { buttonVariants } from "@/components/ui/button";
 import { DonationRequestActions } from "@/app/(dashboard)/dashboard/_components/DonationRequestActions";
 import { DeleteDonationRequestDialog } from "@/app/(dashboard)/dashboard/_components/DeleteDonationRequestDialog";
@@ -36,9 +37,6 @@ import {
 } from "@/components/ui/pagination";
 import { buildPageNumbers } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
-
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
 
 type StatusFilter = BloodRequestStatus | "all";
 type StatusCounts = Record<BloodRequestStatus, number> & { all: number };
@@ -142,24 +140,12 @@ export function MyDonationRequests() {
       limit: String(perPage),
     });
 
-    fetch(`${API_BASE_URL}/api/v1/donations/my-requests?${params}`, {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const payload: unknown = await response.json().catch(() => null);
-        if (!response.ok) {
-          const message =
-            payload &&
-            typeof payload === "object" &&
-            "message" in payload &&
-            typeof payload.message === "string"
-              ? payload.message
-              : "Failed to load donation requests.";
-          throw new Error(message);
-        }
-        const data = (
-          payload as { data?: MyRequestsResponse }
-        ).data;
+    apiFetch<{ data?: MyRequestsResponse }>(
+      `/api/v1/donations/my-requests?${params}`,
+      { signal: controller.signal },
+    )
+      .then((payload) => {
+        const data = payload.data;
         if (!data) throw new Error("Failed to load donation requests.");
         setRequests(data.requests ?? []);
         setCounts(
